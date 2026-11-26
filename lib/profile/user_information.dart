@@ -221,8 +221,8 @@ class _UserInformationPageState extends State<UserInformationPage> {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          SizedBox(height: 16),
-                          _rowtxt(title: 'การถูกใจ', ontap: () {}),
+                          // SizedBox(height: 16),
+                          // _rowtxt(title: 'การถูกใจ', ontap: () {}),
                           const Divider(
                             height: 1,
                             color: AppColors.backgroundMain,
