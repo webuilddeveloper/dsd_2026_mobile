@@ -347,7 +347,7 @@
 //       orElse:
 //           () => {
 //             "color": AppColors.primary,
-//             "icon": "assets/DSD/imgs/logo_app.png",
+//             "icon": "assets/DSD/imgs/logo.png",
 //           },
 //     );
 
@@ -1298,7 +1298,7 @@ class _NotificationListState extends State<NotificationList> {
       orElse:
           () => {
             "color": AppColors.primary,
-            "icon": "assets/DSD/imgs/logo_app.png",
+            "icon": "assets/DSD/imgs/logo.png",
           },
     );
 

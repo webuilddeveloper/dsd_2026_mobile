@@ -89,6 +89,7 @@ class _PolicyPageState extends State<PolicyPage> {
         return;
       }
 
+
       stage = 'request_policy';
       final result = await _post('${policyApi}read', {
         'username': _profileCode,

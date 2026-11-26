@@ -126,12 +126,11 @@ class _LoginPageState extends State<LoginPage>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // ── Logo + Title ──────────────────────────────────
+                      // ── Logo ──────────────────────────────────────────
                       Column(
                         children: [
                           Image.asset(
                             'assets/DSD/imgs/logo.png',
-                            color: Colors.white,
                             width: 180,
                           ),
                           const SizedBox(height: 14),
@@ -711,7 +710,6 @@ class _LoginPageState extends State<LoginPage>
 
     if (result['status'] == 'S') {
       final data = result['objectData'] ?? {};
-      
 
       print('data code : ${data['code']} ');
       await storage.write(key: 'token', value: result['jsonData']);

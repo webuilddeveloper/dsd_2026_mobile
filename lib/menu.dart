@@ -2,6 +2,7 @@
 
 import 'package:dsd/home.dart';
 import 'package:dsd/login.dart';
+import 'package:dsd/main_popup.dart';
 import 'package:dsd/notification/notification.dart';
 import 'package:dsd/calendar/calendar_page.dart';
 import 'package:dsd/profile/user_information.dart';
@@ -12,8 +13,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 
 class Menu extends StatefulWidget {
-  const Menu({super.key, this.pageIndex});
+  const Menu({super.key, this.pageIndex, this.showStartupPopup = false});
   final int? pageIndex;
+  final bool showStartupPopup;
 
   @override
   State<Menu> createState() => _MenuState();
@@ -32,13 +34,18 @@ class _MenuState extends State<Menu> with SingleTickerProviderStateMixin {
 
   @override
   void initState() {
+    super.initState();
     pages = <Widget>[
       HomePage(key: _homeKey, onTabChange: _onItemTapped),
       CalendarPage(key: _calendarKey, onTabChange: _onItemTapped),
       NotificationList(key: ValueKey(2), onTabChange: _onItemTapped),
       UserInformationPage(key: ValueKey(3), onTabChange: _onItemTapped),
     ];
-    super.initState();
+    if (widget.showStartupPopup) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showStartupPopups(context);
+      });
+    }
   }
 
   void _onItemTapped(int index) async {

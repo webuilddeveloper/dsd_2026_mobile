@@ -401,7 +401,7 @@ class _TechnicianPageState extends State<TechnicianPage> {
   Widget _buildTechnicianImage(String? imageUrl) {
     final url = imageUrl?.trim() ?? '';
     Widget fallback() =>
-        Image.asset('assets/DSD/imgs/logo_app.png', fit: BoxFit.contain);
+        Image.asset('assets/DSD/imgs/logo.png', fit: BoxFit.contain);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),

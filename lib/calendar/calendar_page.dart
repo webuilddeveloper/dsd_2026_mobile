@@ -303,7 +303,7 @@ class CalendarPageState extends State<CalendarPage> {
                                 ),
                                 horizontalTitleGap: 14,
                                 leading: Image.asset(
-                                  'assets/DSD/imgs/logo_app.png',
+                                  'assets/DSD/imgs/logo.png',
                                   width: 48,
                                   height: 48,
                                   fit: BoxFit.contain,

@@ -13,14 +13,21 @@ class SplashPage extends StatefulWidget {
   State<SplashPage> createState() => _SplashPageState();
 }
 
-late Future<dynamic> futureModel;
-
 class _SplashPageState extends State<SplashPage> {
+  late final Future<List<Map<String, dynamic>>> _splashData;
+  Timer? _navigationTimer;
+
   @override
   void initState() {
-    _callRead();
-    requestLocationPermission();
     super.initState();
+    _splashData = _loadDemoData();
+    requestLocationPermission();
+  }
+
+  @override
+  void dispose() {
+    _navigationTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> requestLocationPermission() async {
@@ -46,14 +53,6 @@ class _SplashPageState extends State<SplashPage> {
     }
   }
 
-  _callRead() async {
-    futureModel = _loadDemoData();
-
-    // postDio(server + 'm/splash/read', {
-    //   "code": '20241028141922-963-452',
-    // });
-  }
-
   Future<List<Map<String, dynamic>>> _loadDemoData() async {
     await Future.delayed(Duration(seconds: 1)); // จำลองโหลดข้อมูล
     final data = await postDio("${splash}read", {});
@@ -63,30 +62,14 @@ class _SplashPageState extends State<SplashPage> {
     // ];
   }
 
-  _callTimer(time) async {
-    var duration = Duration(seconds: time);
-    return Timer(duration, _callNavigatorPage);
-  }
-
-  _callNavigatorPage() async {
-    // final storage = FlutterSecureStorage();
-    // String? value = await storage.read(key: 'token');
+  void _openMenu() {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (context) => Menu(pageIndex: null)),
+      MaterialPageRoute(
+        builder: (context) => const Menu(showStartupPopup: true),
+      ),
       (Route<dynamic> route) => false,
     );
-
-    // if (value != null && value.isNotEmpty) {
-    //   Navigator.of(context).pushAndRemoveUntil(
-    //     MaterialPageRoute(builder: (context) => Menu(pageIndex: null)),
-    //     (Route<dynamic> route) => false,
-    //   );
-    // } else {
-    //   Navigator.of(context).pushAndRemoveUntil(
-    //     MaterialPageRoute(builder: (context) => LoginPage()),
-    //     (Route<dynamic> route) => false,
-    //   );
-    // }
   }
 
   @override
@@ -97,20 +80,23 @@ class _SplashPageState extends State<SplashPage> {
       },
       child: Scaffold(
         backgroundColor: Colors.white,
-        body: FutureBuilder<dynamic>(
-          future: futureModel,
-          builder: (BuildContext context, AsyncSnapshot<dynamic> snapshot) {
-            if (snapshot.hasData) {
-              _callTimer(
-                (snapshot.data.length > 0
-                        ? int.parse(snapshot.data[0]['timeOut']) / 1000
-                        : 0)
-                    .round(),
+        body: FutureBuilder<List<Map<String, dynamic>>>(
+          future: _splashData,
+          builder: (context, snapshot) {
+            final data = snapshot.data;
+            if (data != null) {
+              final milliseconds =
+                  data.isEmpty
+                      ? 0
+                      : int.tryParse(data.first['timeOut'].toString()) ?? 0;
+              _navigationTimer ??= Timer(
+                Duration(seconds: (milliseconds / 1000).round()),
+                _openMenu,
               );
-              return snapshot.data.length > 0
+              return data.isNotEmpty
                   ? SizedBox.expand(
                     child: Image.network(
-                      snapshot.data[0]['imageUrl'],
+                      data.first['imageUrl'],
                       fit: BoxFit.cover,
                       width: double.infinity,
                       height: double.infinity,
