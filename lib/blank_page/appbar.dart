@@ -9,6 +9,7 @@ class AppBarHome extends StatelessWidget implements PreferredSizeWidget {
   final String imageUrl;
   final Widget? rightWidget;
   final VoidCallback? onProfileTap;
+  final bool showECardBadge;
 
   const AppBarHome({
     super.key,
@@ -17,6 +18,7 @@ class AppBarHome extends StatelessWidget implements PreferredSizeWidget {
     required this.imageUrl,
     this.rightWidget,
     this.onProfileTap,
+    this.showECardBadge = false,
   });
 
   @override
@@ -44,78 +46,114 @@ class AppBarHome extends StatelessWidget implements PreferredSizeWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            GestureDetector(
-              onTap: onProfileTap,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFAFAFA),
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(width: 1, color: AppColors.borderColor),
-                ),
-                child: Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: SizedBox(
-                        width: 32,
-                        height: 32,
-                        child: ClipOval(
-                          child: OverflowBox(
-                            minWidth: 40,
-                            maxWidth: 40,
-                            minHeight: 40,
-                            maxHeight: 40,
-                            alignment: Alignment.center,
-                            child: Image.network(
-                              imageUrl.isNotEmpty ? imageUrl : defaultImage,
-                              width: 40,
-                              height: 40,
-                              fit: BoxFit.cover,
-                              errorBuilder:
-                                  (_, __, ___) => Container(
-                                    width: 32,
-                                    height: 32,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: Colors.grey[300],
+            Flexible(
+              child: GestureDetector(
+                onTap: onProfileTap,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFAFAFA),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      width: 1,
+                      color:
+                          showECardBadge
+                              ? const Color(0xFFD8C2F0)
+                              : AppColors.borderColor,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: SizedBox(
+                          width: 32,
+                          height: 32,
+                          child: ClipOval(
+                            child: OverflowBox(
+                              minWidth: 40,
+                              maxWidth: 40,
+                              minHeight: 40,
+                              maxHeight: 40,
+                              alignment: Alignment.center,
+                              child: Image.network(
+                                imageUrl.isNotEmpty ? imageUrl : defaultImage,
+                                width: 40,
+                                height: 40,
+                                fit: BoxFit.cover,
+                                errorBuilder:
+                                    (_, __, ___) => Container(
+                                      width: 32,
+                                      height: 32,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: Colors.grey[300],
+                                      ),
+                                      child: const Icon(
+                                        Icons.person,
+                                        size: 20,
+                                        color: Colors.grey,
+                                      ),
                                     ),
-                                    child: const Icon(
-                                      Icons.person,
-                                      size: 20,
-                                      color: Colors.grey,
-                                    ),
-                                  ),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              memberType,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          memberType,
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: Colors.grey,
+                      ),
+                      if (showECardBadge) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF3E156E), Color(0xFF6C4099)],
+                            ),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.badge_rounded,
+                            size: 14,
+                            color: Color(0xFFF6D64E),
                           ),
                         ),
                       ],
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

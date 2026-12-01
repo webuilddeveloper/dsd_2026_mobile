@@ -5,6 +5,7 @@ import 'package:dsd/blank_page/webview.dart';
 import 'package:dsd/shared/app_strings.dart';
 
 import 'package:dsd/shared/api_provider.dart';
+import 'package:dsd/shared/fiscal_year.dart';
 import 'package:dsd/style_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -46,7 +47,9 @@ class _TestingPageState extends State<TestingPage> {
 
     //   isLoading = false;
     // });
-    final data = await postDio('${testingApi}readAPI', {"keySearch": "2569"});
+    final data = await postDio('${testingApi}readAPI', {
+      "keySearch": currentThaiFiscalYear(),
+    });
     setState(() {
       testing = (data as List).cast<Map<String, dynamic>>();
 

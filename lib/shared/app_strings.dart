@@ -247,6 +247,29 @@ class AppStrings {
   final String noAccount;
   final String backToPreviousPage;
   final String loginFailed;
+  // technician e-card
+  final String ecardTitle;
+  final String ecardSubtitle;
+  final String ecardDepartment;
+  final String ecardCertifiedBadge;
+  final String ecardVerifiedBadge;
+  final String ecardTrainingStat;
+  final String ecardSkillStat;
+  final String ecardCertStat;
+  final String ecardHighlightsTitle;
+  final String ecardVerifiedStatement;
+  final String ecardThemeRoyal;
+  final String ecardThemeCarbon;
+  final String ecardThemeGold;
+  final String ecardShowPhone;
+  final String ecardShowEmail;
+  final String ecardShareLineImage;
+  final String ecardShareLineText;
+  final String ecardShareOther;
+  final String ecardShareHint;
+  final String ecardShareFailed;
+  final String ecardIssuedBy;
+  final String ecardTiltHint;
 
   const AppStrings({
     required this.notificationEdit,
@@ -491,6 +514,29 @@ class AppStrings {
     required this.noAccount,
     required this.backToPreviousPage,
     required this.loginFailed,
+    // technician e-card
+    required this.ecardTitle,
+    required this.ecardSubtitle,
+    required this.ecardDepartment,
+    required this.ecardCertifiedBadge,
+    required this.ecardVerifiedBadge,
+    required this.ecardTrainingStat,
+    required this.ecardSkillStat,
+    required this.ecardCertStat,
+    required this.ecardHighlightsTitle,
+    required this.ecardVerifiedStatement,
+    required this.ecardThemeRoyal,
+    required this.ecardThemeCarbon,
+    required this.ecardThemeGold,
+    required this.ecardShowPhone,
+    required this.ecardShowEmail,
+    required this.ecardShareLineImage,
+    required this.ecardShareLineText,
+    required this.ecardShareOther,
+    required this.ecardShareHint,
+    required this.ecardShareFailed,
+    required this.ecardIssuedBy,
+    required this.ecardTiltHint,
   });
 
   static const AppStrings th = AppStrings(
@@ -739,6 +785,30 @@ class AppStrings {
     noAccount: "ยังไม่มีบัญชี ",
     backToPreviousPage: "กลับหน้าก่อนหน้า",
     loginFailed: "เข้าสู่ระบบไม่สำเร็จ",
+    // technician e-card
+    ecardTitle: "E-Card ช่างฝีมือ",
+    ecardSubtitle: "DIGITAL TECHNICIAN E-CARD",
+    ecardDepartment: "กรมพัฒนาฝีมือแรงงาน",
+    ecardCertifiedBadge: "ช่างฝีมือรับรอง",
+    ecardVerifiedBadge: "ยืนยันตัวตนแล้ว",
+    ecardTrainingStat: "ผ่านฝึกอบรม",
+    ecardSkillStat: "มาตรฐานฝีมือฯ",
+    ecardCertStat: "รับรองความรู้ฯ",
+    ecardHighlightsTitle: "ความเชี่ยวชาญ / วุฒิบัตรล่าสุด",
+    ecardVerifiedStatement:
+        "สมาชิกที่ผ่านการยืนยันตัวตนในระบบ DSD E-Cer กรมพัฒนาฝีมือแรงงาน",
+    ecardThemeRoyal: "ม่วง-ทอง",
+    ecardThemeCarbon: "คาร์บอนโปร",
+    ecardThemeGold: "ทองพรีเมียม",
+    ecardShowPhone: "แสดงเบอร์โทร",
+    ecardShowEmail: "แสดงอีเมล",
+    ecardShareLineImage: "แชร์รูป E-Card ไปที่ LINE",
+    ecardShareLineText: "ส่งข้อความเข้า LINE",
+    ecardShareOther: "แชร์แอปอื่น",
+    ecardShareHint: "แตะลากบนบัตรเพื่อดูมุมมอง 3 มิติ • แชร์เป็นรูปภาพคมชัด",
+    ecardShareFailed: "ไม่สามารถแชร์ E-Card ได้ในขณะนี้ กรุณาลองอีกครั้ง",
+    ecardIssuedBy: "ออกบัตรโดย DSD E-Cer",
+    ecardTiltHint: "แตะลากบนบัตรเพื่อเอียงดูเอฟเฟกต์",
   );
 
   static const AppStrings en = AppStrings(
@@ -991,6 +1061,30 @@ class AppStrings {
     noAccount: "Don't have an account ? ",
     backToPreviousPage: "Back to Previous Page",
     loginFailed: "Login failed",
+    // technician e-card
+    ecardTitle: "Technician E-Card",
+    ecardSubtitle: "DIGITAL TECHNICIAN E-CARD",
+    ecardDepartment: "Department of Skill Development",
+    ecardCertifiedBadge: "CERTIFIED",
+    ecardVerifiedBadge: "VERIFIED",
+    ecardTrainingStat: "Training",
+    ecardSkillStat: "Skill Test",
+    ecardCertStat: "Certified",
+    ecardHighlightsTitle: "Latest Credentials & Skills",
+    ecardVerifiedStatement:
+        "Verified DSD E-Cer member — Department of Skill Development",
+    ecardThemeRoyal: "Royal DSD",
+    ecardThemeCarbon: "Carbon Pro",
+    ecardThemeGold: "Gold Prestige",
+    ecardShowPhone: "Show Phone",
+    ecardShowEmail: "Show Email",
+    ecardShareLineImage: "Share E-Card to LINE",
+    ecardShareLineText: "Send LINE Text",
+    ecardShareOther: "More Apps",
+    ecardShareHint: "Drag card for 3D sheen • Exports crisp HD image",
+    ecardShareFailed: "Unable to share E-Card right now. Please try again.",
+    ecardIssuedBy: "Issued via DSD E-Cer",
+    ecardTiltHint: "Drag card to tilt",
   );
 
   /// เรียกใช้: AppStrings.of(context).profile

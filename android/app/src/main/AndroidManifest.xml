@@ -66,9 +66,26 @@
             android:name="com.linecorp.linesdk.ChannelId"
             android:value="2009618460" />
 
+        <provider
+            android:name=".ECardFileProvider"
+            android:authorities="${applicationId}.ecard_fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/ecard_file_paths" />
+        </provider>
+
     </application>
 
     <queries>
+
+    <package android:name="jp.naver.line.android" />
+
+    <intent>
+        <action android:name="android.intent.action.VIEW"/>
+        <data android:scheme="line"/>
+    </intent>
 
     <intent>
         <action android:name="android.intent.action.PROCESS_TEXT"/>

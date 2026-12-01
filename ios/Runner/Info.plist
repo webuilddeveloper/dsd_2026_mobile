@@ -64,6 +64,8 @@
 	<string>แอปพลิเคชันต้องการเข้าถึงตำแหน่งของท่านเพื่อแสดงข้อมูลแผนที่และบริการที่เกี่ยวข้อง</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>แอป DSD E-Cer ขออนุญาตเข้าถึงรูปภาพในอุปกรณ์ เพื่อให้ผู้ใช้งานสามารถเลือกและอัปโหลดรูปภาพหรือเอกสารเข้าสู่ระบบ</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>แอป DSD E-Cer ขออนุญาตบันทึกรูปภาพบัตร E-Card ลงในคลังรูปภาพของคุณ</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

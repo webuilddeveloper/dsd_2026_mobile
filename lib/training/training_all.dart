@@ -5,6 +5,7 @@ import 'package:dsd/blank_page/textfield.dart';
 import 'package:dsd/blank_page/webview.dart';
 import 'package:dsd/shared/api_provider.dart';
 import 'package:dsd/shared/app_strings.dart';
+import 'package:dsd/shared/fiscal_year.dart';
 import 'package:dsd/shared/locale_provider.dart';
 import 'package:dsd/style_theme.dart';
 import 'package:flutter/material.dart';
@@ -169,7 +170,7 @@ class _TrainingAllState extends State<TrainingAll> {
   Future<List<Map<String, dynamic>>> fetchTraining({
     String? categoryCode,
   }) async {
-    final body = {"keySearch": "2569"};
+    final body = {"keySearch": currentThaiFiscalYear()};
 
     // ✅ ส่งเฉพาะตอนมี category
     if (categoryCode != null && categoryCode.isNotEmpty) {

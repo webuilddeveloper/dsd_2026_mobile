@@ -5,6 +5,7 @@ import 'package:dsd/blank_page/webview.dart';
 
 import 'package:dsd/shared/api_provider.dart';
 import 'package:dsd/shared/app_strings.dart';
+import 'package:dsd/shared/fiscal_year.dart';
 // import 'package:dsd/training/traning_detail.dart';
 import 'package:flutter/material.dart';
 import 'package:dsd/style_theme.dart';
@@ -38,7 +39,7 @@ class _TrainingServiceState extends State<TrainingService> {
   Future<void> _trainingApi() async {
     try {
       final data = await postDio('${trainingApi}readAPI', {
-        'keySearch': '2569',
+        'keySearch': currentThaiFiscalYear(),
       });
 
       if (!mounted) return;

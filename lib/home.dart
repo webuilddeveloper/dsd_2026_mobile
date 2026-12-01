@@ -19,8 +19,10 @@ import 'package:dsd/news/new_all.dart';
 import 'package:dsd/news/new_detail.dart';
 import 'package:dsd/privilege/privilege_all.dart';
 import 'package:dsd/privilege/privilege_detail.dart';
+import 'package:dsd/profile/technician_ecard_page.dart';
 import 'package:dsd/service/service_allpage.dart';
 import 'package:dsd/shared/api_provider.dart';
+import 'package:dsd/shared/fiscal_year.dart';
 import 'package:dsd/style_theme.dart';
 import 'package:dsd/verified/verified_thaid.dart';
 import 'package:flutter/material.dart';
@@ -44,6 +46,9 @@ class HomePageState extends State<HomePage>
   String _code = '';
   String category = '';
   String idcard = '';
+  String _prefixName = '';
+  String _phone = '';
+  String _email = '';
   bool isCert = false;
   bool isPdpa = false;
 
@@ -96,6 +101,9 @@ class HomePageState extends State<HomePage>
         _code = '';
         category = '';
         idcard = '';
+        _prefixName = '';
+        _phone = '';
+        _email = '';
         isCert = false;
         _imageUrl = '';
         txtFirstName.clear();
@@ -124,11 +132,14 @@ class HomePageState extends State<HomePage>
       if (!mounted) return;
       setState(() {
         _imageUrl = user['imageUrl'] ?? '';
+        _prefixName = user['prefixName'] ?? '';
         txtFirstName.text = user['firstName'] ?? '';
         txtLastName.text = user['lastName'] ?? '';
         idcard = user['idcard'] ?? '';
-        isCert = user['isCert'];
-        isPdpa = user['isPdpa'];
+        _phone = user['phone'] ?? '';
+        _email = user['email'] ?? '';
+        isCert = user['isCert'] == true;
+        isPdpa = user['isPdpa'] == true;
       });
     }
   }
@@ -152,7 +163,7 @@ class HomePageState extends State<HomePage>
       final profileCode = await storage.read(key: 'profileCode');
 
       final data = await postDio('${trainingApi}readAPI', {
-        'keySearch': '2569',
+        'keySearch': currentThaiFiscalYear(),
         'profileCode': profileCode,
       });
 
@@ -299,6 +310,7 @@ class HomePageState extends State<HomePage>
         name: name,
         memberType: memberType,
         imageUrl: imageUrl,
+        showECardBadge: isLoggedIn && hasIdCard,
         onProfileTap: () {
           if (!isLoggedIn) {
             // เช็ค login
@@ -311,6 +323,27 @@ class HomePageState extends State<HomePage>
             Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => verifiedThaiID()),
+            );
+          } else {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder:
+                    (context) => TechnicianECardPage(
+                      data: TechnicianECardData(
+                        profileCode: _code,
+                        prefixName: _prefixName,
+                        firstName: txtFirstName.text,
+                        lastName: txtLastName.text,
+                        imageUrl: imageUrl,
+                        idCard: idcard,
+                        phone: _phone,
+                        email: _email,
+                        isCertified: isCertified,
+                        memberType: memberType,
+                      ),
+                    ),
+              ),
             );
           }
         },
