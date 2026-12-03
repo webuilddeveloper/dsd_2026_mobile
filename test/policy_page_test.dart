@@ -1,5 +1,4 @@
 import 'package:dsd/policy.dart';
-import 'package:dsd/shared/policy_acceptance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,12 +27,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Map<String, dynamic> policy({bool short = false}) => {
+  Map<String, dynamic> policy({bool short = false, bool? isRequired}) => {
     'status': 'S',
     'objectData': [
       {
         'code': 'policy-1',
         'title': 'เงื่อนไขการใช้งาน',
+        if (isRequired != null) 'isRequired': isRequired,
         'description':
             short
                 ? '<p>ข้อกำหนด</p>'
@@ -53,7 +53,7 @@ void main() {
       await open(tester, (url, body) async {
         if (url.endsWith('read')) {
           expect(body['username'], 'account-a');
-          return policy();
+          return policy(isRequired: true);
         }
         posted = body;
         return {'status': 'S'};
@@ -69,34 +69,36 @@ void main() {
       );
       expect(tile.enabled, true);
       expect(tile.value, false);
+      final next = find.widgetWithText(ElevatedButton, 'Next');
+      expect(tester.widget<ElevatedButton>(next).onPressed, isNull);
       final scroll = tester.widget<SingleChildScrollView>(
         find.byType(SingleChildScrollView),
       );
       expect(scroll.controller!.position.extentAfter, lessThanOrEqualTo(10));
       await tester.tap(find.byType(CheckboxListTile));
       await tester.pump();
-      await tester.tap(find.widgetWithText(ElevatedButton, 'ยอมรับ'));
+      expect(tester.widget<ElevatedButton>(next).onPressed, isNotNull);
+      await tester.tap(next);
       await tester.pumpAndSettle();
       expect(posted['username'], 'account-a');
       expect(posted['reference'], 'policy-1');
       expect(posted['isActive'], true);
-      expect(await PolicyAcceptance.hasAccepted('account-a'), true);
       expect(find.text('Destination'), findsOneWidget);
     },
   );
 
-  testWidgets('same account skips after logout; different account does not', (
+  testWidgets('a previous acceptance cannot bypass a new required policy', (
     tester,
   ) async {
-    await PolicyAcceptance.remember('account-a');
-    await const FlutterSecureStorage().deleteAll();
-    FlutterSecureStorage.setMockInitialValues({'profileCode': 'account-a'});
-    await open(
-      tester,
-      (_, __) async => throw StateError('Should not request policy'),
+    SharedPreferences.setMockInitialValues({'policyAccepted:account-a': true});
+    await open(tester, (_, _) async => policy(short: true, isRequired: true));
+    expect(find.text('Destination'), findsNothing);
+    expect(
+      tester
+          .widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Next'))
+          .onPressed,
+      isNull,
     );
-    expect(find.text('Destination'), findsOneWidget);
-    expect(await PolicyAcceptance.hasAccepted('account-b'), false);
   });
 
   testWidgets('short policy enables checkbox without unnecessary scrolling', (
@@ -125,9 +127,8 @@ void main() {
     );
     await tester.tap(find.byType(CheckboxListTile));
     await tester.pump();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'ยอมรับ'));
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Next'));
     await tester.pumpAndSettle();
-    expect(await PolicyAcceptance.hasAccepted('account-a'), false);
     expect(find.text('Destination'), findsNothing);
   });
 
@@ -139,7 +140,72 @@ void main() {
         return {'status': 'S', 'objectData': []};
       });
       expect(find.text('Destination'), findsOneWidget);
-      expect(await PolicyAcceptance.hasAccepted('account-a'), false);
+    },
+  );
+
+  testWidgets('an optional policy can be skipped without recording consent', (
+    tester,
+  ) async {
+    final requests = <String>[];
+    await open(tester, (url, _) async {
+      requests.add(url.split('/').last);
+      return policy(isRequired: false);
+    });
+    final next = find.widgetWithText(ElevatedButton, 'Next');
+    expect(tester.widget<ElevatedButton>(next).onPressed, isNotNull);
+    expect(
+      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+      false,
+    );
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(find.text('Destination'), findsOneWidget);
+    expect(requests, ['read']);
+  });
+
+  testWidgets(
+    'skipping an optional policy still checks the next required one',
+    (tester) async {
+      final writes = <String>[];
+      await open(tester, (url, body) async {
+        if (url.endsWith('read')) {
+          return {
+            'status': 'S',
+            'objectData': [
+              {
+                'code': 'optional',
+                'title': 'Optional terms',
+                'description': 'Optional',
+                'isRequired': false,
+              },
+              {
+                'code': 'required',
+                'title': 'Required terms',
+                'description': 'Required',
+                'isRequired': true,
+              },
+            ],
+          };
+        }
+        writes.add(body['reference'] as String);
+        return {'status': 'S'};
+      });
+
+      final next = find.widgetWithText(ElevatedButton, 'Next');
+      expect(find.text('Optional terms'), findsOneWidget);
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Required terms'), findsOneWidget);
+      expect(tester.widget<ElevatedButton>(next).onPressed, isNull);
+      expect(writes, isEmpty);
+      await tester.tap(find.byType(CheckboxListTile));
+      await tester.pump();
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+
+      expect(writes, ['required']);
+      expect(find.text('Destination'), findsOneWidget);
     },
   );
 }

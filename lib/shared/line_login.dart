@@ -9,6 +9,4 @@ Future<LoginResult> loginLine() async {
   );
 }
 
-void logoutLine() {
-  LineSDK.instance.logout();
-}
+Future<void> logoutLine() => LineSDK.instance.logout();

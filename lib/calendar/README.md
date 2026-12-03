@@ -1,36 +1,18 @@
-# DSD website calendar
+# DSD activity calendar
 
-The native Flutter calendar reads the FullCalendar event literals embedded in:
+The Flutter calendar reads the public schedule tables from the Department of
+Skill Development.
 
-- https://www.dsd.go.th/DSD/Calendar/calendar_2 — training
-- https://www.dsd.go.th/DSD/Calendar/calendar_3 — skill standard tests
-- https://www.dsd.go.th/DSD/Calendar/calendar_4 — skills competitions
+- [Training schedule](https://www.dsd.go.th/DSD/Intro/ListTraining)
+- [Skill standard testing schedule](https://www.dsd.go.th/DSD/Intro/ListTesting)
 
-These are the three category iframes linked by https://www.dsd.go.th/DSD/Calendar.
-The general activities category (`calendar_1`) is intentionally excluded.
-The list and category requests no longer use the mobile eventCalendar API.
-Details use `getShowCalendar/{id}` on the DSD website, the same request as its
-activity modal, and no longer request the old mobile gallery API.
+The source follows each schedule's Next link through the last page and converts
+Thai dates into local calendar dates. Events appear on their start dates. The
+detail page displays the department, the training date range or testing session,
+and the official registration link when the row provides one.
 
-The parser reads data without executing JavaScript. Both calendar and list views
-share category/search filters; markers follow the website's start-date behavior.
-The detail view shows the full date range. Thai source content remains visible
-when the app language is English because the source does not provide translations.
-
-Scope is the events embedded by the website, not an unlimited historical archive.
-On 2026-09-15 the pages exposed 120 training, 120 testing and 7 competition events.
-Empty arrays are accepted; unexpected markup, blocked responses and failed
-requests display a retry state rather than a misleading empty calendar.
-If the website changes its JavaScript structure, update `parseEvents` and fixtures.
-
-Validation:
+Run the source and calendar tests with:
 
 ```
-flutter analyze lib/calendar test/calendar_source_test.dart
-flutter test test/calendar_source_test.dart
+flutter test test/calendar_source_test.dart test/calendar_safe_area_test.dart test/calendar_style_test.dart
 ```
-
-Fixtures contain short samples from the public pages captured on 2026-09-15.
-Android/iOS device testing is still needed to verify layout and connectivity on a
-real device. Direct requests from Flutter Web may be subject to the website's CORS
-policy; this integration targets the mobile app.

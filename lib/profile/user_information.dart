@@ -33,6 +33,7 @@ class _UserInformationPageState extends State<UserInformationPage> {
   final storage = FlutterSecureStorage();
   String _imageUrl = '';
   bool? isCert;
+  bool _isLoggingOut = false;
 
   final txtFirstName = TextEditingController();
   final txtLastName = TextEditingController();
@@ -54,9 +55,10 @@ class _UserInformationPageState extends State<UserInformationPage> {
   Future<void> _registerRead() async {
     // var value = await storage.read(key: 'dataUserLoginDDPM') ?? ''; // local
     final _code = await storage.read(key: 'profileCode');
+    if (!mounted || _code == null || _code.isEmpty) return;
     final value = await postapi('${register}read', {"code": _code}); // api
 
-    if (value.isNotEmpty) {
+    if (mounted && !_isLoggingOut && value.isNotEmpty) {
       try {
         var user = value['objectData'][0];
 
@@ -70,26 +72,43 @@ class _UserInformationPageState extends State<UserInformationPage> {
     }
   }
 
-  logout(BuildContext context) async {
-    final storage = FlutterSecureStorage();
-    storage.deleteAll();
-    var profileCategory = await storage.read(key: 'profileCategory');
-    if (profileCategory != '' && profileCategory != null) {
-      switch (profileCategory) {
-        case 'facebook':
-          // logoutFacebook();
-          // logoutFacebook();
-          break;
-        case 'google':
-          // logoutGoogle();
-          break;
-        case 'line':
-          logoutLine();
-          break;
-        default:
+  Future<void> _logout() async {
+    if (_isLoggingOut) return;
+    setState(() => _isLoggingOut = true);
+
+    try {
+      final profileCategory = await storage.read(key: 'profileCategory');
+      await storage.deleteAll();
+
+      if (profileCategory == 'line') {
+        try {
+          await logoutLine().timeout(const Duration(seconds: 5));
+        } catch (_) {
+          // Local sign-out is complete even if the LINE SDK is unavailable.
+        }
       }
+
+      if (!mounted) return;
+      _imageUrl = '';
+      isCert = null;
+      txtFirstName.clear();
+      txtLastName.clear();
+      widget.onTabChange?.call(0);
+    } catch (_) {
+      if (!mounted) return;
+      final thai = Localizations.localeOf(context).languageCode == 'th';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            thai
+                ? 'ออกจากระบบไม่สำเร็จ กรุณาลองใหม่'
+                : 'Unable to log out. Please try again.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoggingOut = false);
     }
-    widget.onTabChange?.call(0);
   }
 
   Future<void> deleteAccount(BuildContext context) async {
@@ -375,9 +394,7 @@ class _UserInformationPageState extends State<UserInformationPage> {
                 ),
               ),
               InkWell(
-                onTap: () {
-                  logout(context);
-                },
+                onTap: _isLoggingOut ? null : _logout,
                 child: Container(
                   decoration: BoxDecoration(
                     border: Border.all(color: Color(0xFF6C4099), width: 1),
@@ -388,14 +405,23 @@ class _UserInformationPageState extends State<UserInformationPage> {
                       horizontal: 24,
                       vertical: 8,
                     ),
-                    child: Text(
-                      language.logout,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF6C4099),
-                      ),
-                    ),
+                    child:
+                        _isLoggingOut
+                            ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Color(0xFF6C4099),
+                              ),
+                            )
+                            : Text(
+                              language.logout,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF6C4099),
+                              ),
+                            ),
                   ),
                 ),
               ),

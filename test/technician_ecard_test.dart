@@ -20,8 +20,6 @@ void main() {
         idCard: '1100801234567',
         phone: '0812345678',
         email: 'somchai@example.com',
-        isCertified: true,
-        memberType: 'ช่างที่ได้รับการรับรอง',
       );
 
       expect(data.fullName, 'นาย สมชาย ช่างเก่ง');
@@ -32,44 +30,68 @@ void main() {
       expect(hyphenCode.memberCodeDisplay, 'DSD-497-421');
     });
 
-    test('buildShareMessage respects privacy toggles and omits raw ID card', () {
-      const data = TechnicianECardData(
-        profileCode: '99887766',
-        firstName: 'สมชาย',
-        lastName: 'ใจดี',
-        idCard: '1100801234567',
-        phone: '0812345678',
-        email: 'somchai@example.com',
-        isCertified: true,
-        memberType: 'ช่างที่ได้รับการรับรอง',
-      );
+    test(
+      'buildShareMessage respects privacy toggles and omits raw ID card',
+      () {
+        const data = TechnicianECardData(
+          profileCode: '99887766',
+          firstName: 'สมชาย',
+          lastName: 'ใจดี',
+          idCard: '1100801234567',
+          phone: '0812345678',
+          email: 'somchai@example.com',
+        );
 
-      final certs = [
-        {
-          'typeOfTrain': '2',
-          'course': 'ช่างไฟฟ้าภายในอาคาร ระดับ 1',
-          'certificateNo': 'T-000101/2570',
-        },
+        final certs = [
+          {
+            'typeOfTrain': '2',
+            'course': 'ช่างไฟฟ้าภายในอาคาร ระดับ 1',
+            'certificateNo': 'T-000101/2570',
+          },
+        ];
+
+        final withPhoneOnly = data.buildShareMessage(
+          certificates: certs,
+          showPhone: true,
+          showEmail: false,
+        );
+        expect(withPhoneOnly, contains('สมชาย ใจดี'));
+        expect(withPhoneOnly, contains('ช่างไฟฟ้าภายในอาคาร ระดับ 1'));
+        expect(withPhoneOnly, contains('0812345678'));
+        expect(withPhoneOnly, isNot(contains('somchai@example.com')));
+        expect(withPhoneOnly, isNot(contains('1100801234567')));
+
+        final hiddenAll = data.buildShareMessage(
+          certificates: certs,
+          showPhone: false,
+          showEmail: false,
+        );
+        expect(hiddenAll, isNot(contains('0812345678')));
+        expect(hiddenAll, isNot(contains('somchai@example.com')));
+      },
+    );
+
+    test('share caption uses the strongest credential actually present', () {
+      const data = TechnicianECardData(profileCode: 'test-account');
+      const cases = [
+        (<int>[], 'บุคคลทั่วไป'),
+        ([1], 'ช่างผู้ผ่านการฝึกอบรม'),
+        ([2], 'ช่างผู้ผ่านการทดสอบฝีมือ'),
+        ([1, 2], 'ช่างผู้ผ่านการฝึกอบรมและทดสอบฝีมือ'),
+        ([3], 'ช่างที่ได้รับการรับรอง'),
+        ([1, 2, 3], 'ช่างที่ได้รับการรับรอง'),
       ];
 
-      final withPhoneOnly = data.buildShareMessage(
-        certificates: certs,
-        showPhone: true,
-        showEmail: false,
-      );
-      expect(withPhoneOnly, contains('สมชาย ใจดี'));
-      expect(withPhoneOnly, contains('ช่างไฟฟ้าภายในอาคาร ระดับ 1'));
-      expect(withPhoneOnly, contains('0812345678'));
-      expect(withPhoneOnly, isNot(contains('somchai@example.com')));
-      expect(withPhoneOnly, isNot(contains('1100801234567')));
-
-      final hiddenAll = data.buildShareMessage(
-        certificates: certs,
-        showPhone: false,
-        showEmail: false,
-      );
-      expect(hiddenAll, isNot(contains('0812345678')));
-      expect(hiddenAll, isNot(contains('somchai@example.com')));
+      for (final (types, status) in cases) {
+        final caption = data.buildShareMessage(
+          certificates: [
+            for (final type in types) {'typeOfTrain': type},
+          ],
+          showPhone: false,
+          showEmail: false,
+        );
+        expect(caption, contains('สถานะ: $status\n'));
+      }
     });
   });
 
@@ -103,25 +125,28 @@ void main() {
       },
     );
 
-    test('saveCardPng writes PNG inside ecard dir and removes stale files', () async {
-      final tempDir = await Directory.systemTemp.createTemp('ecard_test_');
-      addTearDown(() => tempDir.delete(recursive: true));
+    test(
+      'saveCardPng writes PNG inside ecard dir and removes stale files',
+      () async {
+        final tempDir = await Directory.systemTemp.createTemp('ecard_test_');
+        addTearDown(() => tempDir.delete(recursive: true));
 
-      final first = await ECardShareService.saveCardPng(
-        Uint8List.fromList([1, 2, 3]),
-        tempDirProvider: () async => tempDir,
-      );
-      expect(await first.exists(), isTrue);
+        final first = await ECardShareService.saveCardPng(
+          Uint8List.fromList([1, 2, 3]),
+          tempDirProvider: () async => tempDir,
+        );
+        expect(await first.exists(), isTrue);
 
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-      final second = await ECardShareService.saveCardPng(
-        Uint8List.fromList([4, 5, 6, 7]),
-        tempDirProvider: () async => tempDir,
-      );
-      expect(await second.exists(), isTrue);
-      expect(await first.exists(), isFalse);
-      expect(await second.readAsBytes(), [4, 5, 6, 7]);
-    });
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        final second = await ECardShareService.saveCardPng(
+          Uint8List.fromList([4, 5, 6, 7]),
+          tempDirProvider: () async => tempDir,
+        );
+        expect(await second.exists(), isTrue);
+        expect(await first.exists(), isFalse);
+        expect(await second.readAsBytes(), [4, 5, 6, 7]);
+      },
+    );
   });
 
   testWidgets('AppBarHome displays E-Card badge and handles tap', (
@@ -179,21 +204,20 @@ void main() {
               idCard: '1100801234567',
               phone: '0812345678',
               email: 'somchai@dsd.go.th',
-              isCertified: true,
-              memberType: 'ช่างที่ได้รับการรับรอง',
             ),
-            fetchCertificates: (_) async => [
-              {
-                'typeOfTrain': '1',
-                'course': 'การติดตั้งโซลาร์เซลล์',
-                'certificateNo': '06-000111/2570',
-              },
-              {
-                'typeOfTrain': '2',
-                'course': 'ช่างไฟฟ้าภายในอาคาร ระดับ 1',
-                'certificateNo': 'T-000222/2570',
-              },
-            ],
+            fetchCertificates:
+                (_) async => [
+                  {
+                    'typeOfTrain': '1',
+                    'course': 'การติดตั้งโซลาร์เซลล์',
+                    'certificateNo': '06-000111/2570',
+                  },
+                  {
+                    'typeOfTrain': '2',
+                    'course': 'ช่างไฟฟ้าภายในอาคาร ระดับ 1',
+                    'certificateNo': 'T-000222/2570',
+                  },
+                ],
             onShareImageToLine: ({
               required Uint8List pngBytes,
               required String caption,
@@ -219,7 +243,9 @@ void main() {
       expect(find.text('นาย สมชาย ช่างเก่ง'), findsOneWidget);
       expect(find.text('X-XXXX-XXXXX-56-7'), findsOneWidget);
       expect(find.text('1100801234567'), findsNothing);
-      expect(find.text('ช่างฝีมือรับรอง'), findsOneWidget);
+      expect(find.text('ช่างผู้ผ่านการฝึกอบรมและทดสอบฝีมือ'), findsOneWidget);
+      expect(find.text('ช่างฝีมือรับรอง'), findsNothing);
+      expect(find.text('ช่างที่ได้รับการรับรอง'), findsNothing);
       expect(find.text('0812345678'), findsOneWidget);
 
       // Switch card themes
@@ -242,6 +268,7 @@ void main() {
       await tester.tap(find.text('ส่งข้อความเข้า LINE'));
       await tester.pump();
       expect(sharedLineText, isNotNull);
+      expect(sharedLineText, contains('ช่างผู้ผ่านการฝึกอบรมและทดสอบฝีมือ'));
       expect(sharedLineText, contains('somchai@dsd.go.th'));
       expect(sharedLineText, isNot(contains('0812345678')));
 

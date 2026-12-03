@@ -3,6 +3,7 @@
 import 'package:dsd/calendar/calendar_page.dart';
 import 'package:dsd/certification.dart';
 import 'package:dsd/knowledge/Knowledge.dart';
+import 'package:dsd/license/license_page.dart';
 // import 'package:dsd/login.dart';
 // import 'package:dsd/profile/edit_user_information.dart';
 import 'package:dsd/shared/app_strings.dart';
@@ -95,6 +96,16 @@ List<ServiceItem> services(BuildContext context) {
         }
       },
     ),
+    ServiceItem(
+      title: language.ecert,
+      image: 'assets/DSD/imgs/service_ecert.jpg',
+      onTap: (context, onTabChange) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => PageLicense()),
+        );
+      },
+    ),
 
     ServiceItem(
       title: language.knowledge,
@@ -107,15 +118,15 @@ List<ServiceItem> services(BuildContext context) {
       },
     ),
 
-    ServiceItem(
-      title: language.privilege,
-      image: 'assets/DSD/imgs/6.png',
-      onTap: (context, onTabChange) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => PrivilegeAll()),
-        );
-      },
-    ),
+    // ServiceItem(
+    //   title: language.privilege,
+    //   image: 'assets/DSD/imgs/6.png',
+    //   onTap: (context, onTabChange) {
+    //     Navigator.push(
+    //       context,
+    //       MaterialPageRoute(builder: (_) => PrivilegeAll()),
+    //     );
+    //   },
+    // ),
   ];
 }

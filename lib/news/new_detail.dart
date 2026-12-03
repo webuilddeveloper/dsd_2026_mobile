@@ -138,7 +138,7 @@ class _NewsDetailPageState extends State<NewsDetailPage> {
                         ),
 
                         style: const TextStyle(
-                          fontSize: 14,
+                          fontSize: 15,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -183,13 +183,14 @@ class _NewsDetailPageState extends State<NewsDetailPage> {
                       Text(
                         language.thedetails,
                         style: const TextStyle(
-                          fontSize: 14,
+                          fontSize: 15,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       SizedBox(height: 8),
                       Text(
                         '${language.dateposting} : ${formatDate(widget.news['docDate'])}',
+                        style: const TextStyle(fontSize: 15),
                       ),
                       SizedBox(height: 16),
 
@@ -208,7 +209,7 @@ class _NewsDetailPageState extends State<NewsDetailPage> {
                           'body': Style(
                             margin: Margins.zero,
                             padding: HtmlPaddings.zero,
-                            fontSize: FontSize(14),
+                            fontSize: FontSize(15),
                             lineHeight: const LineHeight(1.6),
                             textAlign: TextAlign.start,
                           ),
@@ -254,7 +255,7 @@ class _NewsDetailPageState extends State<NewsDetailPage> {
                                         : widget.news['titleEN'] ?? "",
                                     style: TextStyle(
                                       color: AppColors.primary,
-                                      fontSize: 14,
+                                      fontSize: 15,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),

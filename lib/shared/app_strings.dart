@@ -25,6 +25,7 @@ class AppStrings {
   final String calendarLoadFailed;
   final String calendarRetry;
   final String trainingConnectionError;
+  final String trainingWebsiteLoadFailed;
   final String calendarNoEvents;
   final String calendarTrainingCategory;
   final String calendarTestingCategory;
@@ -97,7 +98,12 @@ class AppStrings {
   final String trainingCourses;
   final String cert;
   final String knowledge;
+  final String ecert;
   final String privilege;
+  final String privilegeComingSoon;
+  final String privilegeComingSoonTitle;
+  final String privilegeComingSoonDescription;
+  final String privilegeNoMatches;
   final String recommended;
   final String noRecommendedCourses;
   final String recommendedGuest;
@@ -131,6 +137,11 @@ class AppStrings {
   final String cardholdernumber;
   final String dateIssue;
   final String licenseStatus;
+  final String licenseExpiryDate;
+  final String licenseUntitledCourse;
+  final String licenseUnknownType;
+  final String licensePdfUnavailable;
+  final String licensePdfUnavailableDescription;
 
   // changpassword
   final String skipchangePassword;
@@ -168,6 +179,7 @@ class AppStrings {
   final String statusUnknown;
   final String trainingDetails;
   final String organization;
+  final String allOrganizations;
   final String trainingDate;
   final String duration;
   final String viewCertificate;
@@ -253,6 +265,9 @@ class AppStrings {
   final String ecardDepartment;
   final String ecardCertifiedBadge;
   final String ecardVerifiedBadge;
+  final String ecardTrainingStatus;
+  final String ecardTestingStatus;
+  final String ecardTrainingAndTestingStatus;
   final String ecardTrainingStat;
   final String ecardSkillStat;
   final String ecardCertStat;
@@ -293,6 +308,7 @@ class AppStrings {
     required this.calendarLoadFailed,
     required this.calendarRetry,
     required this.trainingConnectionError,
+    required this.trainingWebsiteLoadFailed,
     required this.calendarNoEvents,
     required this.calendarTrainingCategory,
     required this.calendarTestingCategory,
@@ -362,7 +378,12 @@ class AppStrings {
     required this.trainingCourses,
     required this.cert,
     required this.knowledge,
+    required this.ecert,
     required this.privilege,
+    required this.privilegeComingSoon,
+    required this.privilegeComingSoonTitle,
+    required this.privilegeComingSoonDescription,
+    required this.privilegeNoMatches,
     required this.recommended,
     required this.noRecommendedCourses,
     required this.recommendedGuest,
@@ -397,6 +418,11 @@ class AppStrings {
     required this.cardholdernumber,
     required this.dateIssue,
     required this.licenseStatus,
+    required this.licenseExpiryDate,
+    required this.licenseUntitledCourse,
+    required this.licenseUnknownType,
+    required this.licensePdfUnavailable,
+    required this.licensePdfUnavailableDescription,
     // changpassword
     required this.skipchangePassword,
     required this.skipchangePassword1,
@@ -433,6 +459,7 @@ class AppStrings {
     required this.statusUnknown,
     required this.trainingDetails,
     required this.organization,
+    required this.allOrganizations,
     required this.trainingDate,
     required this.duration,
     required this.viewCertificate,
@@ -520,6 +547,9 @@ class AppStrings {
     required this.ecardDepartment,
     required this.ecardCertifiedBadge,
     required this.ecardVerifiedBadge,
+    required this.ecardTrainingStatus,
+    required this.ecardTestingStatus,
+    required this.ecardTrainingAndTestingStatus,
     required this.ecardTrainingStat,
     required this.ecardSkillStat,
     required this.ecardCertStat,
@@ -564,6 +594,7 @@ class AppStrings {
     calendarRetry: "ลองใหม่",
     trainingConnectionError:
         "ไม่สามารถโหลดข้อมูลฝึกอบรมได้ในขณะนี้\nกรุณาลองใหม่อีกครั้ง",
+    trainingWebsiteLoadFailed: "เปิดเว็บไซต์สมัครฝึกอบรมไม่ได้ในขณะนี้",
     calendarNoEvents: "ไม่พบกิจกรรม",
     calendarTrainingCategory: "ตารางฝึกอบรม",
     calendarTestingCategory: "ตารางทดสอบมาตรฐานฝีมือแรงงาน",
@@ -637,7 +668,12 @@ class AppStrings {
     trainingCourses: "หลักสูตรฝึกอบรม ",
     cert: "สมัครรับรองความรู้\nความสามารถ",
     knowledge: "คลังความรู้",
+    ecert: "ใบรับรองอิเล็กทรอนิกส์",
     privilege: "สิทธิประโยชน์",
+    privilegeComingSoon: "เร็ว ๆ นี้",
+    privilegeComingSoonTitle: "สิทธิประโยชน์สำหรับคุณ",
+    privilegeComingSoonDescription: "ติดตามสิทธิพิเศษและสวัสดิการได้ที่นี่",
+    privilegeNoMatches: "ไม่พบสิทธิประโยชน์ที่ตรงกับการค้นหา",
     recommended: "คอร์สอบรมแนะนำสำหรับคุณ",
     noRecommendedCourses: "ยังไม่พบคอร์สที่ตรงกับความสนใจของคุณในขณะนี้",
     recommendedGuest: "คอร์สอบรมแนะนำ",
@@ -669,6 +705,11 @@ class AppStrings {
     cardholdernumber: "เลขประจำตัวผู้ถือบัตร",
     dateIssue: "วันออกบัตร",
     licenseStatus: "สถานะใบอนุญาต",
+    licenseExpiryDate: "วันหมดอายุ",
+    licenseUntitledCourse: "ไม่ระบุชื่อหลักสูตร",
+    licenseUnknownType: "ไม่ระบุประเภทใบรับรอง",
+    licensePdfUnavailable: "ยังไม่มีไฟล์เอกสาร",
+    licensePdfUnavailableDescription: "คุณยังดูข้อมูลใบรับรองที่มีได้ด้านล่าง",
     // changpassword
     skipchangePassword: "รหัสผ่านต้องมีอย่างน้อย 6 ตัว มีตัวเลขและตัวพิมพ์ใหญ่",
     skipchangePassword1: "ต้องมีตัวพิมพ์ใหญ่อย่างน้อย 1 ตัว'",
@@ -706,6 +747,7 @@ class AppStrings {
     statusUnknown: "ไม่ทราบสถานะ",
     trainingDetails: "รายละเอียดการอบรม",
     organization: "หน่วยงาน",
+    allOrganizations: "ทุกหน่วยงาน",
     trainingDate: "วันที่อบรม",
     duration: "ระยะเวลา",
     viewCertificate: "ดูใบประกาศนียบัตร",
@@ -791,6 +833,9 @@ class AppStrings {
     ecardDepartment: "กรมพัฒนาฝีมือแรงงาน",
     ecardCertifiedBadge: "ช่างฝีมือรับรอง",
     ecardVerifiedBadge: "ยืนยันตัวตนแล้ว",
+    ecardTrainingStatus: "ช่างผู้ผ่านการฝึกอบรม",
+    ecardTestingStatus: "ช่างผู้ผ่านการทดสอบฝีมือ",
+    ecardTrainingAndTestingStatus: "ช่างผู้ผ่านการฝึกอบรมและทดสอบฝีมือ",
     ecardTrainingStat: "ผ่านฝึกอบรม",
     ecardSkillStat: "มาตรฐานฝีมือฯ",
     ecardCertStat: "รับรองความรู้ฯ",
@@ -836,6 +881,8 @@ class AppStrings {
     calendarRetry: "Retry",
     trainingConnectionError:
         "Unable to load training data right now.\nPlease try again.",
+    trainingWebsiteLoadFailed:
+        "The training registration page is unavailable right now.",
     calendarNoEvents: "No events found",
     calendarTrainingCategory: "Training schedule",
     calendarTestingCategory: "Skill standard tests",
@@ -912,7 +959,13 @@ class AppStrings {
     trainingCourses: "Training Courses",
     cert: "Apply for certification of knowledge and skills.",
     knowledge: "Knowledge",
+    ecert: "E-Certificate",
     privilege: "Privilege",
+    privilegeComingSoon: "Coming soon",
+    privilegeComingSoonTitle: "Your benefits",
+    privilegeComingSoonDescription:
+        "Check back here for special offers and benefits.",
+    privilegeNoMatches: "No benefits match your search",
     recommended: "Recommended Training Courses For You",
     noRecommendedCourses:
         "We couldn’t find any courses that match your interests at the moment.",
@@ -945,6 +998,12 @@ class AppStrings {
     cardholdernumber: "Cardholder ID Number",
     dateIssue: "Date of Issue",
     licenseStatus: "License Status",
+    licenseExpiryDate: "Expiration date",
+    licenseUntitledCourse: "Course name unavailable",
+    licenseUnknownType: "Certificate type unavailable",
+    licensePdfUnavailable: "Certificate file unavailable",
+    licensePdfUnavailableDescription:
+        "You can still view the available certificate details below.",
     skipchangePassword:
         "The password must be at least 6 characters long and contain numbers and uppercase letters.",
     skipchangePassword1: "Must contain at least one uppercase letter.",
@@ -981,6 +1040,7 @@ class AppStrings {
     statusUnknown: "Unknown Status",
     trainingDetails: "Training Details",
     organization: "Organization",
+    allOrganizations: "All organizations",
     trainingDate: "Training Date",
     duration: "Duration",
     viewCertificate: "View Certificate",
@@ -1067,6 +1127,10 @@ class AppStrings {
     ecardDepartment: "Department of Skill Development",
     ecardCertifiedBadge: "CERTIFIED",
     ecardVerifiedBadge: "VERIFIED",
+    ecardTrainingStatus: "Technician with completed training",
+    ecardTestingStatus: "Technician who passed a skill test",
+    ecardTrainingAndTestingStatus:
+        "Technician with training and skill test records",
     ecardTrainingStat: "Training",
     ecardSkillStat: "Skill Test",
     ecardCertStat: "Certified",

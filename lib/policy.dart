@@ -1,7 +1,7 @@
 import 'package:dsd/blank_page/dialog_fail.dart';
 import 'package:dsd/login.dart';
 import 'package:dsd/shared/api_provider.dart';
-import 'package:dsd/shared/policy_acceptance.dart';
+import 'package:dsd/shared/app_strings.dart';
 import 'package:dsd/style_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
@@ -22,6 +22,9 @@ class _PolicyPageState extends State<PolicyPage> {
   final storage = FlutterSecureStorage();
   final _scrollController = ScrollController();
   String _profileCode = '';
+  List<dynamic> _policies = [];
+  int _policyIndex = 0;
+  bool _isRequired = true;
   Future<dynamic> _post(String url, dynamic body) =>
       (widget.request ?? postapi)(url, body);
 
@@ -69,6 +72,12 @@ class _PolicyPageState extends State<PolicyPage> {
 
   bool isChecked = false;
   bool hasReadToEnd = false;
+  bool get _canAccept =>
+      hasReadToEnd && policyCode.isNotEmpty && policyContent.trim().isNotEmpty;
+  bool get _canContinue =>
+      !isSubmitting &&
+      _policies.isNotEmpty &&
+      (!_isRequired || (_canAccept && isChecked));
 
   @override
   void initState() {
@@ -80,16 +89,8 @@ class _PolicyPageState extends State<PolicyPage> {
     var stage = 'read_profile_code';
     try {
       _profileCode = await storage.read(key: 'profileCode') ?? '';
-      print("_profileCode :${_profileCode}");
 
       if (_profileCode.isEmpty) throw StateError('Missing profile code');
-      stage = 'read_local_acceptance';
-      if (await PolicyAcceptance.hasAccepted(_profileCode)) {
-        _continue();
-        return;
-      }
-
-
       stage = 'request_policy';
       final result = await _post('${policyApi}read', {
         'username': _profileCode,
@@ -108,38 +109,12 @@ class _PolicyPageState extends State<PolicyPage> {
           result['objectData'] == null) {
         throw StateError('Unable to read policy');
       }
-      if (result['objectData'] is List &&
-          (result['objectData'] as List).isEmpty) {
-        _continue();
-        return;
-      }
       stage = 'parse_policy';
-      final data = _extractPolicyData(result);
-
       if (!mounted) return;
 
-      setState(() {
-        policyCode = _readFirstString(data, ['code']);
-
-        policyTitle = _readFirstString(data, [
-          'title',
-          'name',
-          'subject',
-        ], fallback: policyTitle);
-
-        policyContent = _readFirstString(data, [
-          'description',
-          'detail',
-          'content',
-          'html',
-          'policy',
-          'policyDetail',
-          'policyDescription',
-        ]);
-
-        isLoading = false;
-      });
-      WidgetsBinding.instance.addPostFrameCallback((_) => _checkReadToEnd());
+      final data = result['objectData'];
+      _policies = data is List ? data : [data];
+      _showCurrentPolicy();
     } catch (e) {
       debugPrint(
         '[Policy] โหลดไม่สำเร็จ | ขั้นตอน: $stage | ชนิดข้อผิดพลาด: ${e.runtimeType}',
@@ -159,24 +134,42 @@ class _PolicyPageState extends State<PolicyPage> {
     }
   }
 
-  dynamic _extractPolicyData(dynamic result) {
-    if (result is Map) {
-      final objectData = result['objectData'];
-
-      if (objectData is List && objectData.isNotEmpty) {
-        return objectData.first;
-      }
-
-      if (objectData != null) {
-        return objectData;
-      }
+  void _showCurrentPolicy() {
+    if (_policyIndex >= _policies.length) {
+      _continue();
+      return;
     }
-
-    if (result is List && result.isNotEmpty) {
-      return result.first;
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
     }
+    final data = _policies[_policyIndex];
+    setState(() {
+      _isRequired = data is! Map || data['isRequired'] != false;
+      policyCode = _readFirstString(data, ['code']);
+      policyTitle = _readFirstString(data, [
+        'title',
+        'name',
+        'subject',
+      ], fallback: AppStrings.of(context).privacypolicy);
+      policyContent = _readFirstString(data, [
+        'description',
+        'detail',
+        'content',
+        'html',
+        'policy',
+        'policyDetail',
+        'policyDescription',
+      ]);
+      hasReadToEnd = false;
+      isChecked = false;
+      isLoading = false;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkReadToEnd());
+  }
 
-    return result;
+  void _advancePolicy() {
+    _policyIndex++;
+    _showCurrentPolicy();
   }
 
   String _readFirstString(
@@ -201,12 +194,10 @@ class _PolicyPageState extends State<PolicyPage> {
     return fallback;
   }
 
-  Future<void> acceptPolicy() async {
-    if (isSubmitting ||
-        !hasReadToEnd ||
-        !isChecked ||
-        policyContent.trim().isEmpty ||
-        policyCode.isEmpty) {
+  Future<void> _onNext() async {
+    if (!_canContinue) return;
+    if (!isChecked) {
+      _advancePolicy();
       return;
     }
 
@@ -236,8 +227,7 @@ class _PolicyPageState extends State<PolicyPage> {
       if (!mounted) return;
 
       if (result['status'] == 'S') {
-        await PolicyAcceptance.remember(profileCode);
-        _continue();
+        _advancePolicy();
       } else {
         showDialogFail(
           context,
@@ -299,6 +289,8 @@ class _PolicyPageState extends State<PolicyPage> {
 
   @override
   Widget build(BuildContext context) {
+    final language = AppStrings.of(context);
+    final canCheck = !isSubmitting && _canAccept;
     return PopScope(
       canPop: false,
       child: Scaffold(
@@ -408,7 +400,7 @@ class _PolicyPageState extends State<PolicyPage> {
                                       Expanded(
                                         child: Text(
                                           hasReadToEnd
-                                              ? 'ถึงท้ายเงื่อนไขแล้ว โปรดยืนยันการยอมรับ'
+                                              ? 'ถึงท้ายเงื่อนไขแล้ว'
                                               : 'เลื่อนไปท้ายเงื่อนไข',
                                           style: TextStyle(
                                             fontFamily: 'Kanit',
@@ -449,11 +441,10 @@ class _PolicyPageState extends State<PolicyPage> {
                               child: CheckboxListTile(
                                 value: isChecked,
 
-                                // ยังอ่านไม่จบ = กดไม่ได้
-                                enabled: hasReadToEnd,
+                                enabled: canCheck,
 
                                 onChanged:
-                                    hasReadToEnd
+                                    canCheck
                                         ? (value) {
                                           setState(() {
                                             isChecked = value ?? false;
@@ -485,44 +476,40 @@ class _PolicyPageState extends State<PolicyPage> {
                             // ------------------------------------------------
                             Row(
                               children: [
-                                Expanded(
-                                  child: OutlinedButton(
-                                    onPressed:
-                                        isSubmitting ? null : declinePolicy,
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: AppColors.textDark,
-                                      side: const BorderSide(
-                                        color: AppColors.borderColor,
+                                if (_isRequired)
+                                  Expanded(
+                                    child: OutlinedButton(
+                                      onPressed:
+                                          isSubmitting ? null : declinePolicy,
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: AppColors.textDark,
+                                        side: const BorderSide(
+                                          color: AppColors.borderColor,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 14,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
                                       ),
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 14,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                    ),
-                                    child: const Text(
-                                      'ไม่ยอมรับ',
-                                      style: TextStyle(
-                                        fontFamily: 'Kanit',
-                                        fontWeight: FontWeight.w600,
+                                      child: const Text(
+                                        'ไม่ยอมรับ',
+                                        style: TextStyle(
+                                          fontFamily: 'Kanit',
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
 
-                                const SizedBox(width: 12),
+                                if (_isRequired) const SizedBox(width: 12),
 
                                 Expanded(
                                   child: ElevatedButton(
-                                    onPressed:
-                                        isSubmitting ||
-                                                policyContent.trim().isEmpty ||
-                                                policyCode.isEmpty ||
-                                                !hasReadToEnd ||
-                                                !isChecked
-                                            ? null
-                                            : acceptPolicy,
+                                    onPressed: _canContinue ? _onNext : null,
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: AppColors.primary,
                                       foregroundColor: Colors.black,
@@ -544,9 +531,9 @@ class _PolicyPageState extends State<PolicyPage> {
                                                 color: Colors.white,
                                               ),
                                             )
-                                            : const Text(
-                                              'ยอมรับ',
-                                              style: TextStyle(
+                                            : Text(
+                                              language.next,
+                                              style: const TextStyle(
                                                 fontFamily: 'Kanit',
                                                 fontWeight: FontWeight.w600,
                                               ),

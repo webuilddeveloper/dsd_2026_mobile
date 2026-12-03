@@ -2,6 +2,34 @@
 
 import 'package:intl/intl.dart';
 
+const thaiMonthNames = [
+  'มกราคม',
+  'กุมภาพันธ์',
+  'มีนาคม',
+  'เมษายน',
+  'พฤษภาคม',
+  'มิถุนายน',
+  'กรกฎาคม',
+  'สิงหาคม',
+  'กันยายน',
+  'ตุลาคม',
+  'พฤศจิกายน',
+  'ธันวาคม',
+];
+
+String formatScheduleDate(Object? value) {
+  final text = value?.toString().trim() ?? '';
+  final iso = RegExp(r'^(\d{4})-?(\d{2})-?(\d{2})(?=$|[T ])').firstMatch(text);
+  final numeric = RegExp(r'^(\d{1,2})/(\d{1,2})/(\d{4})$').firstMatch(text);
+  if (iso == null && numeric == null) return '-';
+  final year = int.parse(iso?.group(1) ?? numeric!.group(3)!);
+  final month = int.parse(iso?.group(2) ?? numeric!.group(2)!);
+  final day = int.parse(iso?.group(3) ?? numeric!.group(1)!);
+  final date = DateTime(year >= 2400 ? year - 543 : year, month, day);
+  if (date.day != day || date.month != month) return '-';
+  return '$day ${thaiMonthNames[month - 1]} ${date.year + 543}';
+}
+
 String formatDate(String? dateString) {
   // null / empty
   if (dateString == null || dateString.trim().isEmpty) {

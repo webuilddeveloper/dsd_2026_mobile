@@ -85,6 +85,63 @@ Widget buildSearchButton({
   );
 }
 
+const appTextFieldStyle = TextStyle(
+  fontFamily: 'Kanit',
+  fontSize: 14,
+  color: AppColors.textgrey,
+);
+
+InputDecoration appTextFieldDecoration({
+  IconData? icon,
+  String? hint,
+  bool isSelect = true,
+  Widget? suffix,
+}) {
+  return InputDecoration(
+    hintText: hint,
+    hintStyle: TextStyle(
+      fontFamily: 'Kanit',
+      fontSize: 13,
+      color: isSelect == true ? AppColors.textgrey : AppColors.primary,
+    ),
+    prefixIcon:
+        icon == null
+            ? null
+            : Icon(
+              icon,
+              size: 18,
+              color: isSelect ? AppColors.textgrey : AppColors.primary,
+            ),
+    suffixIcon: suffix,
+    filled: true,
+    fillColor:
+        isSelect == true ? Colors.white : AppColors.primary.withOpacity(0.4),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(18),
+      borderSide: BorderSide(
+        color: isSelect == true ? AppColors.borderColor : AppColors.primary,
+      ),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(18),
+      borderSide: BorderSide(
+        color: isSelect == true ? AppColors.borderColor : AppColors.primary,
+      ),
+    ),
+    disabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(18),
+      borderSide: BorderSide(
+        color: isSelect == true ? AppColors.borderColor : AppColors.primary,
+      ),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(18),
+      borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+    ),
+    contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+  );
+}
+
 Widget buildTextField({
   Key? key,
   required TextEditingController controller,
@@ -103,54 +160,19 @@ Widget buildTextField({
     controller: controller,
     obscureText: obscure,
     enabled: isSelect == true ? true : false,
-    style: TextStyle(
-      fontFamily: 'Kanit',
-      fontSize: 14,
-      color: isSelect == true ? AppColors.textgrey : Colors.black,
-    ),
+    style:
+        isSelect
+            ? appTextFieldStyle
+            : appTextFieldStyle.copyWith(color: Colors.black),
     keyboardType: keybord,
 
     inputFormatters: inputFormatters,
     validator: validator,
-    decoration: InputDecoration(
-      hintText: hint,
-      hintStyle: TextStyle(
-        fontFamily: 'Kanit',
-        fontSize: 13,
-        color: isSelect == true ? AppColors.textgrey : AppColors.primary,
-      ),
-      prefixIcon: Icon(
-        icon,
-        size: 18,
-        color: isSelect == true ? AppColors.textgrey : AppColors.primary,
-      ),
-      suffixIcon: suffix,
-      filled: true,
-      fillColor:
-          isSelect == true ? Colors.white : AppColors.primary.withOpacity(0.4),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(
-          color: isSelect == true ? AppColors.borderColor : AppColors.primary,
-        ),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(
-          color: isSelect == true ? AppColors.borderColor : AppColors.primary,
-        ),
-      ),
-      disabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(
-          color: isSelect == true ? AppColors.borderColor : AppColors.primary,
-        ),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(color: AppColors.primary, width: 1.5),
-      ),
-      contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+    decoration: appTextFieldDecoration(
+      icon: icon,
+      hint: hint,
+      isSelect: isSelect,
+      suffix: suffix,
     ),
   );
 }

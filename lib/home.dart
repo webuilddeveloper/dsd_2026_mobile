@@ -19,6 +19,7 @@ import 'package:dsd/news/new_all.dart';
 import 'package:dsd/news/new_detail.dart';
 import 'package:dsd/privilege/privilege_all.dart';
 import 'package:dsd/privilege/privilege_detail.dart';
+import 'package:dsd/privilege/privilege_empty.dart';
 import 'package:dsd/profile/technician_ecard_page.dart';
 import 'package:dsd/service/service_allpage.dart';
 import 'package:dsd/shared/api_provider.dart';
@@ -31,7 +32,8 @@ import 'package:provider/provider.dart';
 
 class HomePage extends StatefulWidget {
   final Function(int) onTabChange;
-  const HomePage({super.key, required this.onTabChange});
+  final Future<dynamic> Function(String, Map<String, dynamic>)? request;
+  const HomePage({super.key, required this.onTabChange, this.request});
 
   @override
   State<HomePage> createState() => HomePageState();
@@ -56,6 +58,7 @@ class HomePageState extends State<HomePage>
   final txtLastName = TextEditingController();
   final searchController = TextEditingController();
   late final AnimationController _certGlowController;
+  late Future<List<Map<String, dynamic>>> _privilegeFuture;
   String? _trainingErrorMessage;
 
   List<Map<String, String>> training = [];
@@ -69,7 +72,8 @@ class HomePageState extends State<HomePage>
       duration: const Duration(milliseconds: 1800),
     )..repeat();
 
-    refreshPage();
+    _privilegeFuture = _futurePrivilege();
+    loadData();
   }
 
   @override
@@ -84,6 +88,10 @@ class HomePageState extends State<HomePage>
   /*===============================>> LOAD DATA <<=============================== */
 
   Future<void> refreshPage() async {
+    final privilegeFuture = _futurePrivilege();
+    setState(() {
+      _privilegeFuture = privilegeFuture;
+    });
     await loadData();
   }
 
@@ -146,13 +154,16 @@ class HomePageState extends State<HomePage>
 
   /*============================>> API LIST <<============================ */
 
+  Future<dynamic> _post(String url, Map<String, dynamic> body) =>
+      (widget.request ?? postDio)(url, body);
+
   Future<List<Map<String, dynamic>>> _futureNews() async {
-    final data = await postDio('${newsApi}read', {'limit': 10});
+    final data = await _post('${newsApi}read', {'limit': 10});
     return (data as List).cast<Map<String, dynamic>>();
   }
 
   Future<List<Map<String, dynamic>>> _futurePrivilege() async {
-    final data = await postDio('${privilegeApi}read', {'limit': 10});
+    final data = await _post('${privilegeApi}read', {'limit': 10});
     return (data as List).cast<Map<String, dynamic>>();
   }
 
@@ -162,7 +173,7 @@ class HomePageState extends State<HomePage>
 
       final profileCode = await storage.read(key: 'profileCode');
 
-      final data = await postDio('${trainingApi}readAPI', {
+      final data = await _post('${trainingApi}readAPI', {
         'keySearch': currentThaiFiscalYear(),
         'profileCode': profileCode,
       });
@@ -339,8 +350,6 @@ class HomePageState extends State<HomePage>
                         idCard: idcard,
                         phone: _phone,
                         email: _email,
-                        isCertified: isCertified,
-                        memberType: memberType,
                       ),
                     ),
               ),
@@ -388,6 +397,7 @@ class HomePageState extends State<HomePage>
                     MaterialPageRoute(builder: (context) => TrainingAll()),
                   );
                 },
+                largerText: true,
               ),
               const SizedBox(height: 8),
               _buildCourse(),
@@ -398,7 +408,7 @@ class HomePageState extends State<HomePage>
                   context,
                   MaterialPageRoute(builder: (context) => NewAll()),
                 );
-              }),
+              }, largerText: true),
               const SizedBox(height: 16),
               _buildNew(),
               const SizedBox(height: 16),
@@ -584,7 +594,11 @@ class HomePageState extends State<HomePage>
     );
   }
 
-  Widget _buildRowText(String title, VoidCallback onTap) {
+  Widget _buildRowText(
+    String title,
+    VoidCallback onTap, {
+    bool largerText = false,
+  }) {
     final language = AppStrings.of(context); // ← ดึง strings ตาม locale
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -592,8 +606,8 @@ class HomePageState extends State<HomePage>
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
-              fontSize: 18,
+            style: TextStyle(
+              fontSize: largerText ? 20 : 18,
               fontWeight: FontWeight.bold,
               fontFamily: 'Kanit',
             ),
@@ -603,9 +617,19 @@ class HomePageState extends State<HomePage>
         ),
         InkWell(
           onTap: onTap,
-          child: Text(
-            "${language.seeall} >",
-            style: TextStyle(color: Colors.grey, fontFamily: 'Kanit'),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: largerText ? 44 : 0),
+            child: Center(
+              widthFactor: 1,
+              child: Text(
+                "${language.seeall} >",
+                style: TextStyle(
+                  color: Colors.grey,
+                  fontFamily: 'Kanit',
+                  fontSize: largerText ? 16 : null,
+                ),
+              ),
+            ),
           ),
         ),
       ],
@@ -678,67 +702,42 @@ class HomePageState extends State<HomePage>
     );
   }
 
+  Widget _buildCourseNotice(String message, {required double minHeight}) {
+    return Container(
+      width: double.infinity,
+      constraints: BoxConstraints(minHeight: minHeight),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF9E6),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.primary.withOpacity(0.35)),
+      ),
+      child: Center(
+        child: Text(
+          message,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 16, fontFamily: 'Kanit'),
+        ),
+      ),
+    );
+  }
+
   Widget _buildCourse() {
     final language = AppStrings.of(context);
     return FutureBuilder(
       future: _futureTraining(),
       builder: (context, snapshot) {
-        final cardHeight = MediaQuery.of(context).size.height * 0.275;
+        final cardHeight =
+            (MediaQuery.sizeOf(context).height * 0.275 + 12)
+                .clamp(252.0, double.infinity)
+                .toDouble();
         return snapshot.data == null || snapshot.data!.isEmpty
             ? _trainingErrorMessage != null
-                ? SizedBox(
-                  height: MediaQuery.of(context).size.height * 0.07,
-                  child: Container(
-                    margin: const EdgeInsets.only(top: 4),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF9E6),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: AppColors.primary.withOpacity(0.35),
-                        width: 1,
-                      ),
-                    ),
-                    child: Center(
-                      child: Text(
-                        _trainingErrorMessage!,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w400,
-                          fontFamily: 'Kanit',
-                        ),
-                      ),
-                    ),
-                  ),
-                )
+                ? _buildCourseNotice(_trainingErrorMessage!, minHeight: 58)
                 : _hasSelectedInterest
-                ? SizedBox(
-                  height: MediaQuery.of(context).size.height * 0.1,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF9E6),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: AppColors.primary.withOpacity(0.35),
-                        width: 1,
-                      ),
-                    ),
-                    child: Center(
-                      child: Text(
-                        language.noRecommendedCourses,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w400,
-                          fontFamily: 'Kanit',
-                        ),
-                      ),
-                    ),
-                  ),
+                ? _buildCourseNotice(
+                  language.noRecommendedCourses,
+                  minHeight: 72,
                 )
                 : Container(
                   margin: const EdgeInsets.only(top: 4),
@@ -764,7 +763,7 @@ class HomePageState extends State<HomePage>
                               'ยังไม่ได้เลือกความสนใจ',
                               style: TextStyle(
                                 fontFamily: 'Kanit',
-                                fontSize: 13,
+                                fontSize: 15,
                                 fontWeight: FontWeight.w600,
                                 color: Color(0xFF4F4630),
                               ),
@@ -774,7 +773,7 @@ class HomePageState extends State<HomePage>
                               'เลือกความสนใจเพื่อรับคอร์สที่เหมาะกับคุณ',
                               style: TextStyle(
                                 fontFamily: "Kanit",
-                                fontSize: 10.5,
+                                fontSize: 12.5,
                                 color: Color(0xFF756D59),
                               ),
                             ),
@@ -820,178 +819,194 @@ class HomePageState extends State<HomePage>
                 scrollDirection: Axis.horizontal,
                 itemCount: snapshot.data?.length ?? 0,
                 itemBuilder: (context, index) {
-                  final training = snapshot.data!;
-                  return Container(
-                    height: cardHeight,
-                    width: MediaQuery.of(context).size.width * 0.45,
-                    decoration: BoxDecoration(
+                  final training = snapshot.data![index];
+                  return SizedBox(
+                    width: MediaQuery.sizeOf(context).width * 0.45,
+                    child: Material(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          height: 85,
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            color: Colors.grey[400],
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(12),
-                            ),
-                          ),
-                          child: ClipRRect(
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(12),
-                            ),
-                            child: Image.asset(
-                              'assets/DSD/imgs/2.png',
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 6,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                SizedBox(
-                                  height: 34,
-                                  child: Text(
-                                    training[index]['course'] ?? '',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w400,
-                                    ),
-                                  ),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => _openTraining(training),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              height: 85,
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                color: Colors.grey[400],
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(12),
                                 ),
-                                const SizedBox(height: 6),
-                                Row(
+                              ),
+                              child: ClipRRect(
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(12),
+                                ),
+                                child: Image.asset(
+                                  'assets/DSD/imgs/2.png',
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 6,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Image.asset(
-                                      'assets/DSD/icon/icon date.png',
-                                      width: 14,
-                                      color: const Color(0xFFBB439C),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Expanded(
+                                    SizedBox(
+                                      height: 38,
                                       child: Text(
-                                        " ระยะเวลาที่ฝึก ${training[index]['period'] ?? ''} ชั่วโมง",
+                                        training['course'] ?? '',
+                                        maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                          color: AppColors.textDark,
-                                          fontSize: 10,
+                                          fontSize: 14,
                                           fontWeight: FontWeight.w400,
-                                          fontFamily: 'Kanit',
                                         ),
                                       ),
                                     ),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                Row(
-                                  children: [
-                                    Image.asset(
-                                      'assets/DSD/icon/icon_calendar_full.png',
-                                      width: 14,
-                                      color: AppColors.primary,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Expanded(
-                                      child: Text(
-                                        "วันเริ่ม ${formatDate(training[index]['dsdStartDate'] ?? '')}",
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: AppColors.textDark,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w400,
-                                          fontFamily: 'Kanit',
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      children: [
+                                        Image.asset(
+                                          'assets/DSD/icon/icon date.png',
+                                          width: 14,
+                                          color: const Color(0xFFBB439C),
                                         ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                Row(
-                                  children: [
-                                    Image.asset(
-                                      'assets/DSD/icon/icon_calendar_full.png',
-                                      width: 14,
-                                      color: AppColors.primary,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Expanded(
-                                      child: Text(
-                                        "วันสิ้นสุด ${formatDate(training[index]['dsdEndDate'] ?? '')}",
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: AppColors.textDark,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w400,
-                                          fontFamily: 'Kanit',
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const Spacer(),
-                                InkWell(
-                                  onTap: () {
-                                    final url = buildTrainingUrl(
-                                      training[index],
-                                    );
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder:
-                                            (_) => WebViewPage(
-                                              url: url,
-                                              title: language.trainingCourses,
+                                        const SizedBox(width: 4),
+                                        Expanded(
+                                          child: Text(
+                                            " ระยะเวลาที่ฝึก ${training['period'] ?? ''} ชั่วโมง",
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: AppColors.textDark,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w400,
+                                              fontFamily: 'Kanit',
                                             ),
-                                      ),
-                                    );
-                                  },
-                                  child: Container(
-                                    width: double.infinity,
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF6FC546),
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    child: const Center(
-                                      child: Padding(
-                                        padding: EdgeInsets.symmetric(
-                                          vertical: 8,
+                                          ),
                                         ),
-                                        child: Text(
-                                          "สมัคร",
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w500,
-                                            fontFamily: 'Kanit',
+                                      ],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      children: [
+                                        Image.asset(
+                                          'assets/DSD/icon/icon_calendar_full.png',
+                                          width: 14,
+                                          color: AppColors.primary,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Expanded(
+                                          child: Text(
+                                            "วันเริ่ม ${formatDate(training['dsdStartDate'] ?? '')}",
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: AppColors.textDark,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w400,
+                                              fontFamily: 'Kanit',
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      children: [
+                                        Image.asset(
+                                          'assets/DSD/icon/icon_calendar_full.png',
+                                          width: 14,
+                                          color: AppColors.primary,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Expanded(
+                                          child: Text(
+                                            "วันสิ้นสุด ${formatDate(training['dsdEndDate'] ?? '')}",
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: AppColors.textDark,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w400,
+                                              fontFamily: 'Kanit',
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const Spacer(),
+                                    Container(
+                                      width: double.infinity,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF6FC546),
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      child: const Center(
+                                        child: Padding(
+                                          padding: EdgeInsets.symmetric(
+                                            vertical: 8,
+                                          ),
+                                          child: Text(
+                                            "สมัคร",
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w500,
+                                              fontFamily: 'Kanit',
+                                            ),
                                           ),
                                         ),
                                       ),
                                     ),
-                                  ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
-                          ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   );
                 },
               ),
             );
       },
+    );
+  }
+
+  void _openTraining(Map<String, dynamic> training) {
+    final id = training['trainingId']?.toString().trim() ?? '';
+    if (id.isEmpty) {
+      final thai = Localizations.localeOf(context).languageCode == 'th';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            thai
+                ? 'ยังไม่มีข้อมูลสำหรับสมัครคอร์สนี้'
+                : 'Registration details are unavailable for this course.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder:
+            (_) => WebViewPage(
+              url: buildTrainingUrl(training),
+              title: AppStrings.of(context).trainingCourses,
+              titleFontSize: 17,
+              showLoadErrors: true,
+            ),
+      ),
     );
   }
 
@@ -1055,9 +1070,11 @@ class HomePageState extends State<HomePage>
                             style: const TextStyle(
                               color: Colors.white,
                               fontFamily: 'Kanit',
+                              fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
                             maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
                           Row(
                             children: [
@@ -1071,7 +1088,7 @@ class HomePageState extends State<HomePage>
                                 formatDate(news['docDate'] ?? ''),
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 10,
+                                  fontSize: 12,
                                 ),
                               ),
                             ],
@@ -1091,7 +1108,7 @@ class HomePageState extends State<HomePage>
 
   _buildPrivilege() {
     return FutureBuilder<List<Map<String, dynamic>>>(
-      future: _futurePrivilege(),
+      future: _privilegeFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const SizedBox(
@@ -1099,8 +1116,11 @@ class HomePageState extends State<HomePage>
             child: Center(child: CircularProgressIndicator()),
           );
         }
-        if (!snapshot.hasData || snapshot.data!.isEmpty) {
-          return const SizedBox();
+        if (snapshot.hasError) {
+          return Center(child: Text(AppStrings.of(context).loaddata));
+        }
+        if (snapshot.data?.isEmpty ?? true) {
+          return const PrivilegeEmpty();
         }
         final privilege = snapshot.data!;
         final provider = context.watch<LocaleProvider>();

@@ -1,6 +1,7 @@
 import 'package:dsd/blank_page/appbar.dart';
 import 'package:dsd/blank_page/format.dart';
 import 'package:dsd/blank_page/launch.dart';
+import 'package:dsd/blank_page/schedule_site_filter.dart';
 import 'package:dsd/blank_page/textfield.dart';
 import 'package:dsd/blank_page/webview.dart';
 import 'package:dsd/shared/api_provider.dart';
@@ -331,22 +332,25 @@ class _TrainingAllState extends State<TrainingAll> {
                   if (snapshot.hasError) {
                     return _connectionError(snapshot.error, _retryTraining);
                   }
-                  final filtered = getFilteredList(snapshot.data ?? []);
-                  if (filtered.isEmpty) {
-                    return Center(child: Text(language.noData));
-                  }
-
-                  return GridView.builder(
-                    itemCount: filtered.length,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                          childAspectRatio: 0.68,
-                        ),
-                    itemBuilder: (context, index) {
-                      return buildItem(filtered[index]);
+                  return ScheduleSiteFilter(
+                    rows: snapshot.data ?? [],
+                    builder: (context, items) {
+                      final filtered = getFilteredList(items);
+                      if (filtered.isEmpty) {
+                        return Center(child: Text(language.noData));
+                      }
+                      return GridView.builder(
+                        itemCount: filtered.length,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              crossAxisSpacing: 12,
+                              mainAxisSpacing: 12,
+                              childAspectRatio: 0.68,
+                            ),
+                        itemBuilder:
+                            (context, index) => buildItem(filtered[index]),
+                      );
                     },
                   );
                 },
@@ -412,13 +416,17 @@ class _TrainingAllState extends State<TrainingAll> {
                       color: Color(0xFFBB439C),
                     ),
                     const SizedBox(width: 4),
-                    Text(
-                      " ระยะเวลาที่ฝึก ${item['period'] ?? ''} ชั่วโมง",
-                      style: const TextStyle(
-                        color: AppColors.textDark,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w400,
-                        fontFamily: 'Kanit',
+                    Flexible(
+                      child: Text(
+                        " ระยะเวลาที่ฝึก ${item['period'] ?? ''} ชั่วโมง",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textDark,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w400,
+                          fontFamily: 'Kanit',
+                        ),
                       ),
                     ),
                   ],
@@ -432,13 +440,17 @@ class _TrainingAllState extends State<TrainingAll> {
                       color: AppColors.primary,
                     ),
                     const SizedBox(width: 4),
-                    Text(
-                      "วันเริ่ม ${formatDate(item['dsdStartDate'] ?? '')}",
-                      style: const TextStyle(
-                        color: AppColors.textDark,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w400,
-                        fontFamily: 'Kanit',
+                    Flexible(
+                      child: Text(
+                        "วันเริ่ม ${formatScheduleDate(item['dsdStartDate'])}",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textDark,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w400,
+                          fontFamily: 'Kanit',
+                        ),
                       ),
                     ),
                   ],
@@ -452,13 +464,17 @@ class _TrainingAllState extends State<TrainingAll> {
                       color: AppColors.primary,
                     ),
                     const SizedBox(width: 4),
-                    Text(
-                      "วันสิ้นสุด ${formatDate(item['dsdEndDate'] ?? '')}",
-                      style: const TextStyle(
-                        color: AppColors.textDark,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w400,
-                        fontFamily: 'Kanit',
+                    Flexible(
+                      child: Text(
+                        "วันสิ้นสุด ${formatScheduleDate(item['dsdEndDate'])}",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textDark,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w400,
+                          fontFamily: 'Kanit',
+                        ),
                       ),
                     ),
                   ],
@@ -475,6 +491,8 @@ class _TrainingAllState extends State<TrainingAll> {
                               (_) => WebViewPage(
                                 url: url,
                                 title: language.trainingCourses,
+                                titleFontSize: 17,
+                                showLoadErrors: true,
                               ),
                         ),
                       );

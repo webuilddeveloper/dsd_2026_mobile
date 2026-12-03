@@ -170,6 +170,7 @@ class AppBarHome extends StatelessWidget implements PreferredSizeWidget {
 
 appBar({
   String? title = "",
+  double titleFontSize = 16,
   bool backBtn = true,
   bool rightBtn = true,
   Function? rightAction,
@@ -230,7 +231,10 @@ appBar({
               const SizedBox(width: 12),
               Expanded(
                 child: Center(
-                  child: Text(title!, style: const TextStyle(fontSize: 16)),
+                  child: Text(
+                    title!,
+                    style: TextStyle(fontSize: titleFontSize),
+                  ),
                 ),
               ),
               const SizedBox(width: 12),

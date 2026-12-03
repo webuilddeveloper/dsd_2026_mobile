@@ -11,6 +11,7 @@ import 'package:image_picker/image_picker.dart';
 const dsd_server = 'https://gateway.we-builds.com/dsd-e-api/';
 // const dsd_server = 'http://localhost:8700/';
 
+
 const serverUpload =
     'https://khubdeedlt.we-builds.com/khubdeedlt-document/upload';
 

@@ -10,7 +10,6 @@ import 'package:dsd/forgot.dart';
 import 'package:dsd/interests.dart';
 import 'package:dsd/menu.dart';
 import 'package:dsd/policy.dart';
-import 'package:dsd/shared/policy_acceptance.dart';
 import 'package:dsd/register.dart';
 import 'package:dsd/shared/api_provider.dart';
 import 'package:dsd/shared/app_strings.dart';
@@ -129,10 +128,7 @@ class _LoginPageState extends State<LoginPage>
                       // ── Logo ──────────────────────────────────────────
                       Column(
                         children: [
-                          Image.asset(
-                            'assets/DSD/imgs/logo.png',
-                            width: 180,
-                          ),
+                          Image.asset('assets/DSD/imgs/logo.png', width: 180),
                           const SizedBox(height: 14),
                         ],
                       ),
@@ -538,7 +534,11 @@ class _LoginPageState extends State<LoginPage>
           value: data['imageUrl'] ?? '',
         );
         await storage.write(key: 'idcard', value: data['idcard'] ?? '');
-        await storage.write(key: 'profileCategory', value: 'guest');
+        final profileCategory = data['category']?.toString().trim() ?? '';
+        await storage.write(
+          key: 'profileCategory',
+          value: profileCategory.isEmpty ? 'guest' : profileCategory,
+        );
         await storage.write(
           key: 'profileFirstName',
           value: data['firstName'] ?? '',
@@ -549,7 +549,7 @@ class _LoginPageState extends State<LoginPage>
         );
 
         await readRegister();
-        await _goToPolicy();
+        _goToPolicy();
       } else {
         // ❌ LOGIN FAIL
         showDialogFail(
@@ -584,6 +584,10 @@ class _LoginPageState extends State<LoginPage>
     final storage = FlutterSecureStorage();
     final profileCode = await storage.read(key: 'profileCode') ?? '';
     final result = await postapi('${registerV2}read', {"code": profileCode});
+    print('✅ read register response: $result');
+    print('profileCode: $profileCode');
+    print('isInterests: $isInterests');
+    print(' uel :  ${registerV2}read');
 
     if (result['status'] == 'S') {
       final data = result['objectData'];
@@ -721,7 +725,11 @@ class _LoginPageState extends State<LoginPage>
         value: data['imageUrl'] ?? '',
       );
       await storage.write(key: 'idcard', value: data['idcard'] ?? '');
-      await storage.write(key: 'profileCategory', value: 'guest');
+      final profileCategory = data['category']?.toString().trim() ?? '';
+      await storage.write(
+        key: 'profileCategory',
+        value: profileCategory.isEmpty ? category : profileCategory,
+      );
       await storage.write(
         key: 'profileFirstName',
         value: data['firstName'] ?? '',
@@ -733,18 +741,16 @@ class _LoginPageState extends State<LoginPage>
 
       await readRegister();
 
-      await _goToPolicy();
+      _goToPolicy();
     }
   }
 
-  Future<void> _goToPolicy() async {
-    final code = await storage.read(key: 'profileCode') ?? '';
-    final accepted = await PolicyAcceptance.hasAccepted(code);
+  void _goToPolicy() {
     if (!mounted) return;
     final nextPage = isInterests == false ? Interests(isEdit: false) : Menu();
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
-        builder: (_) => accepted ? nextPage : PolicyPage(nextPage: nextPage),
+        builder: (_) => PolicyPage(nextPage: nextPage),
       ),
       (route) => false,
     );

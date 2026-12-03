@@ -2,6 +2,7 @@
 
 import 'package:dsd/blank_page/appbar.dart';
 import 'package:dsd/blank_page/textfield.dart';
+import 'package:dsd/license/certificate_data.dart';
 import 'package:dsd/license/license_detail_page.dart';
 import 'package:dsd/shared/api_provider.dart';
 import 'package:dsd/shared/app_strings.dart';
@@ -10,7 +11,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class PageLicense extends StatefulWidget {
-  const PageLicense({super.key});
+  const PageLicense({super.key, this.request});
+
+  final Future<dynamic> Function(String, Map<String, dynamic>)? request;
 
   @override
   State<PageLicense> createState() => _PageLicenseState();
@@ -23,7 +26,7 @@ class _PageLicenseState extends State<PageLicense> {
 
   final TextEditingController licenseSearch = TextEditingController();
   final List<ScrollController> _scrollControllers = List.generate(
-    3,
+    4,
     (_) => ScrollController(),
   );
 
@@ -38,25 +41,31 @@ class _PageLicenseState extends State<PageLicense> {
 
   Future<List<Map<String, dynamic>>> _futureGetcert() async {
     final storage = FlutterSecureStorage();
-    final idcard = await storage.read(key: 'idcard');
+    final idcard = certificateText(await storage.read(key: 'idcard'));
+    if (idcard == null) return [];
 
-    final data = await postDio(getCert, {"idcard": idcard});
-
-    return (data as List).cast<Map<String, dynamic>>();
+    return certificateRows(
+      await (widget.request ?? postDio)(getCert, {'idcard': idcard}),
+    );
   }
 
   List<Map<String, dynamic>> _filtered(
     List<Map<String, dynamic>> allData,
-    String typeOfTrain,
+    String? typeOfTrain,
   ) {
     final query = licenseSearch.text.trim().toLowerCase();
     return allData.where((item) {
-      final matchType = item['typeOfTrain'] == typeOfTrain;
+      final type = certificateText(item['typeOfTrain']);
+      final matchType =
+          typeOfTrain == null
+              ? !certificateIdFields.containsKey(type)
+              : type == typeOfTrain;
       if (!matchType) return false;
       if (query.isEmpty) return true;
-      return (item['course'] as String).toLowerCase().contains(query) ||
-          (item['site'] as String).toLowerCase().contains(query) ||
-          (item['certificateNo'] as String).toLowerCase().contains(query);
+      return ['course', 'site', 'certificateNo'].any(
+        (key) =>
+            (certificateText(item[key]) ?? '').toLowerCase().contains(query),
+      );
     }).toList();
   }
 
@@ -165,10 +174,8 @@ class _PageLicenseState extends State<PageLicense> {
 
                   final training = _filtered(allData, "1");
                   final testing = _filtered(allData, "2");
-                  final evaluations = _filtered(
-                    allData,
-                    "3",
-                  ); // api ยังไม่มีข้อมูลประเภทนี้
+                  final evaluations = _filtered(allData, "3");
+                  final unknown = _filtered(allData, null);
 
                   // final training = mockTraining;
                   // final testing = mockTesting;
@@ -218,6 +225,18 @@ class _PageLicenseState extends State<PageLicense> {
 
                           //showLicenseCar: true,
                         ),
+                        if (unknown.isNotEmpty)
+                          _buildLicenseCard(
+                            index: 3,
+                            title: language.licenseUnknownType,
+                            dataList: unknown,
+                            colorMain: AppColors.primaryShade,
+                            colorTitle: AppColors.textDark,
+                            iconPath: 'assets/DSD/imgs/icon_estimate.png',
+                            coloricon: AppColors.textDark,
+                            scrollbarColor: AppColors.primarysecond,
+                            matchCount: unknown.length,
+                          ),
                       ],
                     ),
                   );
@@ -562,14 +581,7 @@ class _PageLicenseState extends State<PageLicense> {
                   (context) => LicenseDetailPage(
                     license: data,
                     title: title,
-                    certificateNo: data['certificateNo'],
-                    typeOfTrain: data['typeOfTrain'],
-                    // // selectpath == 'taining'
-                    // data['typeOfTrain'] == '1'
-                    //     ? data['certificateNo']
-                    //     : data['typeOfTrain'] == '2'
-                    //     ? data['certificateNo']
-                    //     : data['certificateNo'],
+                    request: widget.request,
                   ),
             ),
           );
@@ -586,7 +598,8 @@ class _PageLicenseState extends State<PageLicense> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  data['course'] ?? "", // 👈 camelCase
+                  certificateText(data['course']) ??
+                      AppStrings.of(context).licenseUntitledCourse,
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 14,

@@ -1,5 +1,6 @@
 import 'package:dsd/blank_page/appbar.dart';
 import 'package:dsd/blank_page/textfield.dart';
+import 'package:dsd/calendar/calendar_detail.dart';
 import 'package:dsd/calendar/calendar_source.dart';
 import 'package:dsd/calendar/calendar_style.dart';
 import 'package:dsd/shared/app_strings.dart';
@@ -85,7 +86,7 @@ class CalendarPageState extends State<CalendarPage> {
     return _events
         .where(
           (event) =>
-              (_category == null || event.category == _category) &&
+              (_category == null || event.category.id == _category) &&
               event.title.toLowerCase().contains(query),
         )
         .toList();
@@ -310,17 +311,17 @@ class CalendarPageState extends State<CalendarPage> {
                                 ),
                                 title: Text(event.title),
                                 subtitle: Text(
-                                  '${calendarDate(event.start, thai)}\n${thai ? calendarCategories.firstWhere((c) => c.id == event.category).title : calendarCategories.firstWhere((c) => c.id == event.category).titleEN}',
+                                  '${calendarDate(event.start, thai)}\n${thai ? event.category.title : event.category.titleEN}',
                                 ),
                                 isThreeLine: true,
-                                // onTap:
-                                //     () => Navigator.push(
-                                //       context,
-                                //       MaterialPageRoute(
-                                //         builder:
-                                //             (_) => CalendarDetail(event: event),
-                                //       ),
-                                //     ),
+                                onTap:
+                                    () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder:
+                                            (_) => CalendarDetail(event: event),
+                                      ),
+                                    ),
                               ),
                             ),
                         ],

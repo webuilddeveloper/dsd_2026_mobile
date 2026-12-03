@@ -19,12 +19,12 @@ Future<void> launchURL(String? url) async {
 String buildTrainingUrl(Map<String, dynamic> item) {
   final uri =
       Uri.https('www.dsd.go.th', '/DSD/EserviceWebRegister/TrainSkillCard', {
-        'PERIOD': item['period'].toString(),
-        'TRAINING_ID': item['trainingId'],
-        'SITE': item['site'],
-        'NAME_THAI': item['course'],
-        'DATESTART': item['dsdStartDate'],
-        'ENDDATE': item['dsdEndDate'],
+        'PERIOD': item['period']?.toString(),
+        'TRAINING_ID': item['trainingId']?.toString().trim(),
+        'SITE': item['site']?.toString(),
+        'NAME_THAI': item['course']?.toString(),
+        'DATESTART': item['dsdStartDate']?.toString(),
+        'ENDDATE': item['dsdEndDate']?.toString(),
       });
 
   return uri.toString();

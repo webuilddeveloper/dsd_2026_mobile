@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dsd/blank_page/format.dart' show thaiMonthNames;
 import 'package:html/parser.dart' as html;
 import 'package:http/http.dart' as http;
 
@@ -7,23 +8,34 @@ class CalendarCategory {
   final int id;
   final String title;
   final String titleEN;
-  const CalendarCategory(this.id, this.title, this.titleEN);
+  final String path;
+  const CalendarCategory(this.id, this.title, this.titleEN, this.path);
+
+  Uri get sourceUri => Uri.https('www.dsd.go.th', '/DSD/Intro/$path');
 }
 
 const calendarCategories = [
-  CalendarCategory(2, 'ตารางฝึกอบรม', 'Training schedule'),
-  CalendarCategory(3, 'ตารางทดสอบมาตรฐานฝีมือแรงงาน', 'Skill standard tests'),
-  CalendarCategory(4, 'ตารางการแข่งขันฝีมือแรงงาน', 'Skills competitions'),
+  CalendarCategory(2, 'การฝึกอบรม', 'Training schedule', 'ListTraining'),
+  CalendarCategory(
+    3,
+    'การทดสอบมาตรฐานฝีมือแรงงาน',
+    'Skill standard tests',
+    'ListTesting',
+  ),
 ];
 
 class CalendarEvent {
   final String id;
-  final int category;
+  final CalendarCategory category;
   final String title;
   final DateTime start;
   final DateTime? end;
-  final String description;
   final String department;
+  final String hours;
+  final String format;
+  final String round;
+  final String status;
+  final Uri? registrationUri;
 
   const CalendarEvent({
     required this.id,
@@ -31,131 +43,156 @@ class CalendarEvent {
     required this.title,
     required this.start,
     this.end,
-    this.description = '',
     this.department = '',
+    this.hours = '',
+    this.format = '',
+    this.round = '',
+    this.status = '',
+    this.registrationUri,
   });
 }
 
-
-/// Reads the event data embedded in the public DSD calendar pages.
-/// No JavaScript is executed and no mobile calendar API is used.
 class CalendarSource {
-  static final baseUri = Uri.parse('https://www.dsd.go.th/DSD/Calendar/');
   final http.Client _client;
   CalendarSource({http.Client? client}) : _client = client ?? http.Client();
 
   void close() => _client.close();
 
-  Future<String> _get(String path) async {
-    final response = await _client
-        .get(baseUri.resolve(path))
-        .timeout(const Duration(seconds: 30));
-    if (response.statusCode != 200) {
-      throw StateError('DSD calendar HTTP ${response.statusCode}');
-    }
-    return utf8.decode(response.bodyBytes);
-  }
-
   Future<List<CalendarEvent>> readEvents() async {
-    final groups = await Future.wait(
-      calendarCategories.map((category) async {
-        return parseEvents(await _get('calendar_${category.id}'), category.id);
-      }),
-    );
+    final groups = await Future.wait(calendarCategories.map(_readCategory));
     return groups.expand((group) => group).toList()
       ..sort((a, b) => a.start.compareTo(b.start));
   }
 
-  static String _text(String value) => html.parseFragment(value).text ?? '';
-
-  static List<CalendarEvent> parseEvents(String source, int category) {
-    // The site's FullCalendar successCallback contains single-quoted JS
-    // literals, not JSON. Restrict parsing to that array and never eval it.
-    final array = RegExp(
-      r'successCallback\s*\(\s*\[([\s\S]*?)\]\s*\)',
-    ).firstMatch(source)?.group(1);
-    if (array == null) {
-      throw const FormatException('DSD calendar markup changed');
-    }
-    final pattern = RegExp(
-      r"\{\s*id:\s*'([0-9]+)',\s*title:\s*'((?:\\.|[^'\\])*)',\s*start:\s*'([0-9]{4}-[0-9]{2}-[0-9]{2})',?\s*\}",
-    );
+  Future<List<CalendarEvent>> _readCategory(CalendarCategory category) async {
     final events = <CalendarEvent>[];
-    final seen = <String>{};
-    for (final match in pattern.allMatches(array)) {
-      final id = match.group(1)!;
-      final title = match
-          .group(2)!
-          .replaceAllMapped(
-            RegExp(r"\\(['\\nrt])"),
-            (m) => switch (m.group(1)) {
-              'n' => '\n',
-              'r' => '\r',
-              't' => '\t',
-              _ => m.group(1)!,
-            },
-          );
-      if (seen.add(id)) {
-        events.add(
-          CalendarEvent(
-            id: id,
-            category: category,
-            title: _text(title),
-            start: DateTime.parse(match.group(3)!),
-          ),
-        );
+    final visited = <Uri>{};
+    Uri? page = category.sourceUri;
+    while (page != null) {
+      if (!visited.add(page)) {
+        throw const FormatException('DSD schedule pagination loop');
       }
-    }
-    // Do not silently report empty/partial data after a website format change.
-    if (array
-        .replaceAll(pattern, '')
-        .replaceAll(RegExp(r'[\s,]'), '')
-        .isNotEmpty) {
-      throw const FormatException('Unrecognized DSD calendar event');
+      final response = await _client
+          .get(page)
+          .timeout(const Duration(seconds: 30));
+      if (response.statusCode != 200) {
+        throw StateError('DSD schedule HTTP ${response.statusCode}');
+      }
+      final result = _parsePage(
+        utf8.decode(response.bodyBytes),
+        category,
+        page,
+      );
+      events.addAll(result.events);
+      page = result.next;
     }
     return events;
   }
 
-  Future<CalendarEvent> readDetail(CalendarEvent event) async {
-    return parseDetail(await _get('getShowCalendar/${event.id}'), event);
+  static ({List<CalendarEvent> events, Uri? next}) _parsePage(
+    String source,
+    CalendarCategory category,
+    Uri page,
+  ) {
+    final document = html.parse(source);
+    final training = category.id == 2;
+    final expectedColumns = training ? 8 : 6;
+    final table = document.querySelector('table.table.fixed');
+    if (table == null ||
+        table.querySelectorAll('thead th').length != expectedColumns) {
+      throw const FormatException('DSD schedule markup changed');
+    }
+
+    final events = <CalendarEvent>[];
+    for (final row in table.querySelectorAll('tbody tr')) {
+      final cells = row.querySelectorAll('td');
+      if (cells.length == 1 &&
+          (row.text.contains('ไม่พบ') || row.text.contains('ไม่มี'))) {
+        continue;
+      }
+      if (cells.length != expectedColumns) {
+        throw const FormatException('Unexpected DSD schedule row');
+      }
+      final values = cells.map((cell) => _cleanText(cell.text)).toList();
+      final start = _parseDate(values[training ? 4 : 3]);
+      final end =
+          training && values[5].isNotEmpty ? _parseDate(values[5]) : null;
+      final link = cells.last.querySelector('a[href]')?.attributes['href'];
+      final registration = link == null ? null : page.resolve(link);
+      events.add(
+        CalendarEvent(
+          id: values[0],
+          category: category,
+          title: values[1],
+          start: start,
+          end: end,
+          department: values[training ? 6 : 4],
+          hours: training ? values[2] : '',
+          format: training ? values[3] : '',
+          round: training ? '' : values[2],
+          status: values.last,
+          registrationUri:
+              registration != null &&
+                      (registration.scheme == 'https' ||
+                          registration.scheme == 'http') &&
+                      registration.host.isNotEmpty
+                  ? registration
+                  : null,
+        ),
+      );
+    }
+
+    final nextLink =
+        document
+            .querySelector('.pagination li:not(.disabled) a[aria-label="Next"]')
+            ?.attributes['href'];
+    final next = nextLink == null ? null : page.resolve(nextLink);
+    if (next != null &&
+        (next.origin != category.sourceUri.origin ||
+            next.path != category.sourceUri.path ||
+            int.tryParse(next.queryParameters['page'] ?? '') == null)) {
+      throw const FormatException('Unexpected DSD schedule pagination link');
+    }
+    return (events: events, next: next);
   }
 
-  static CalendarEvent parseDetail(String source, CalendarEvent event) {
-    dynamic data = jsonDecode(source);
-    if (data is String) data = jsonDecode(data);
-    final row = (data as List).first['Table'][0] as Map<String, dynamic>;
-    if (row['ID'].toString() != event.id) {
-      throw const FormatException('Unexpected DSD calendar detail');
+  static String _cleanText(String text) =>
+      text.replaceAll(RegExp(r'[\s\u00a0]+'), ' ').trim();
+
+  static DateTime _parseDate(String value) {
+    const shortMonths = [
+      'มค',
+      'กพ',
+      'มีค',
+      'เมย',
+      'พค',
+      'มิย',
+      'กค',
+      'สค',
+      'กย',
+      'ตค',
+      'พย',
+      'ธค',
+    ];
+    final parts = value.replaceAll('.', '').split(' ');
+    if (parts.length != 3) throw FormatException('Invalid DSD date', value);
+    final day = int.tryParse(parts[0]);
+    final year = int.tryParse(parts[2]);
+    final name = parts[1];
+    final fullMonth = thaiMonthNames.indexOf(name);
+    final month = (fullMonth >= 0 ? fullMonth : shortMonths.indexOf(name)) + 1;
+    if (day == null || year == null || month == 0) {
+      throw FormatException('Invalid DSD date', value);
     }
-    return CalendarEvent(
-      id: event.id,
-      category: event.category,
-      title: _text(row['CALENDAR_NAME'] as String? ?? event.title),
-      start: DateTime.parse(row['CALENDAR_DATE_START'] as String),
-      end: DateTime.tryParse(row['CALENDAR_DATE_END'] as String? ?? ''),
-      department: _text(row['DEPT_NAME'] as String? ?? ''),
-      description: (row['CALENDAR_DETAILS'] as String? ?? '')
-          .replaceAll(r'\r\n', '\n')
-          .replaceAll(r'\t', '\t'),
-    );
+    final date = DateTime(year >= 2400 ? year - 543 : year, month, day);
+    if (date.day != day || date.month != month) {
+      throw FormatException('Invalid DSD date', value);
+    }
+    return date;
   }
 }
 
 String calendarDate(DateTime date, bool thai, {bool monthOnly = false}) {
-  const th = [
-    'มกราคม',
-    'กุมภาพันธ์',
-    'มีนาคม',
-    'เมษายน',
-    'พฤษภาคม',
-    'มิถุนายน',
-    'กรกฎาคม',
-    'สิงหาคม',
-    'กันยายน',
-    'ตุลาคม',
-    'พฤศจิกายน',
-    'ธันวาคม',
-  ];
   const en = [
     'January',
     'February',
@@ -170,5 +207,5 @@ String calendarDate(DateTime date, bool thai, {bool monthOnly = false}) {
     'November',
     'December',
   ];
-  return '${monthOnly ? '' : '${date.day} '}${(thai ? th : en)[date.month - 1]} ${date.year + (thai ? 543 : 0)}';
+  return '${monthOnly ? '' : '${date.day} '}${(thai ? thaiMonthNames : en)[date.month - 1]} ${date.year + (thai ? 543 : 0)}';
 }

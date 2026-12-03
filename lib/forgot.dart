@@ -198,7 +198,7 @@ class _ForgotPageState extends State<ForgotPage> {
       context,
       title: 'ยืนยันการส่ง',
       description:
-          'เราจะส่งลิงก์รีเซ็ตรหัสผ่านไปยังอีเมลนี้\nคุณต้องการดำเนินการต่อหรือไม่?',
+          'เราจะส่งรหัสผ่านใหม่ไปยังอีเมลนี้\nคุณต้องการดำเนินการต่อหรือไม่?',
       cencelable: true,
       onConfirm: _submitEmail,
     );
@@ -211,6 +211,7 @@ class _ForgotPageState extends State<ForgotPage> {
       final value = await postapi('${register}forgot/password', {
         "email": emailController.text.trim(),
       });
+      if (!mounted) return;
 
       /// ✅ success
       if (value['status'] == 'S') {
@@ -218,22 +219,31 @@ class _ForgotPageState extends State<ForgotPage> {
           context,
           title: 'ส่งสำเร็จ',
           description:
-              'เราได้ส่งลิงก์รีเซ็ตรหัสผ่านไปยังอีเมลของคุณแล้ว\n\nกรุณาตรวจสอบอีเมลเพื่อดำเนินการต่อ',
+              'เราได้ส่งรหัสผ่านใหม่ไปยังอีเมลของคุณแล้ว\n\nกรุณาตรวจสอบอีเมลเพื่อดำเนินการต่อ',
           onConfirm: () {
             Navigator.pop(context);
             Navigator.pop(context);
           },
         );
-      } else {
-        /// ❌ กรณี email ไม่เจอ / fail จาก server
+      } else if (value['message'] == 'email not found.') {
         showCustomDialog(
           context,
           title: 'ไม่พบอีเมล',
           description: 'ไม่พบบัญชีที่ใช้อีเมลนี้\nกรุณาตรวจสอบอีกครั้ง',
           onConfirm: () {},
         );
+      } else {
+        showCustomDialog(
+          context,
+          title: 'ส่งอีเมลไม่สำเร็จ',
+          description:
+              'ระบบส่งรหัสผ่านใหม่ทางอีเมลไม่สำเร็จ\nกรุณาลองใหม่อีกครั้ง',
+          onConfirm: () {},
+        );
       }
-    } catch (e) {
+    } catch (_) {
+      if (!mounted) return;
+
       /// ❌ network error / server error
       showCustomDialog(
         context,
@@ -243,7 +253,7 @@ class _ForgotPageState extends State<ForgotPage> {
       );
     } finally {
       /// ✅ กัน loading ค้าง (สำคัญมาก)
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 }

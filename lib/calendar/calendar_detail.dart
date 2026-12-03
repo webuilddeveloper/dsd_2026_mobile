@@ -3,61 +3,20 @@ import 'package:dsd/calendar/calendar_source.dart';
 import 'package:dsd/shared/app_strings.dart';
 import 'package:dsd/shared/locale_provider.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_html/flutter_html.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class CalendarDetail extends StatefulWidget {
+class CalendarDetail extends StatelessWidget {
   final CalendarEvent event;
   const CalendarDetail({super.key, required this.event});
 
-  @override
-  State<CalendarDetail> createState() => _CalendarDetailState();
-}
-
-class _CalendarDetailState extends State<CalendarDetail> {
-  final _source = CalendarSource();
-  CalendarEvent? _detail;
-  bool _loading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  @override
-  void dispose() {
-    _source.close();
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    setState(() => _loading = true);
-    try {
-      final detail = await _source.readDetail(widget.event);
-      if (!mounted) return;
-      setState(() {
-        _detail = detail;
-        _loading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _openLink(String? href) async {
-    if (href == null) return;
-    final uri = CalendarSource.baseUri.resolve(href);
-    if (!['https', 'http', 'tel', 'mailto'].contains(uri.scheme)) return;
+  Future<void> _openLink(BuildContext context, Uri uri, bool thai) async {
     try {
       if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
     } catch (_) {
-      // Report failures without losing the event detail.
+      // Keep the schedule visible if the browser cannot open.
     }
-    if (!mounted) return;
-    final thai = context.read<LocaleProvider>().locale.languageCode == 'th';
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(thai ? 'ไม่สามารถเปิดลิงก์ได้' : 'Unable to open link'),
@@ -68,11 +27,13 @@ class _CalendarDetailState extends State<CalendarDetail> {
   @override
   Widget build(BuildContext context) {
     final thai = context.watch<LocaleProvider>().locale.languageCode == 'th';
-    final event = _detail ?? widget.event;
+    final language = AppStrings.of(context);
+    final end = event.end;
+    final registration = event.registrationUri;
+    final date = calendarDate(event.start, thai);
     return Scaffold(
       appBar: appBar(
-        title: AppStrings.of(context).calendar,
-        backBtn: true,
+        title: language.calendar,
         rightBtn: false,
         backAction: () => Navigator.pop(context),
       ),
@@ -85,43 +46,36 @@ class _CalendarDetailState extends State<CalendarDetail> {
           ),
           const SizedBox(height: 12),
           Text(
-            calendarDate(event.start, thai) +
-                (event.end == null
-                    ? ''
-                    : ' – ${calendarDate(event.end!, thai)}'),
+            end == null || end == event.start
+                ? date
+                : '$date – ${calendarDate(end, thai)}',
           ),
-          if (_loading)
-            const Padding(
-              padding: EdgeInsets.all(32),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (_detail == null) ...[
-            const SizedBox(height: 16),
-            Text(
-              thai
-                  ? 'โหลดรายละเอียดจากเว็บไซต์ไม่สำเร็จ'
-                  : 'Unable to load event details',
-            ),
-            TextButton(
-              onPressed: _load,
-              child: Text(thai ? 'ลองใหม่' : 'Retry'),
-            ),
-          ] else ...[
-            if (event.department.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(event.department),
-            ],
-            const Divider(height: 32),
-            Html(
-              data: event.description,
-              onLinkTap: (url, _, _) => _openLink(url),
-            ),
+          if (event.department.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(event.department),
           ],
-          TextButton.icon(
-            onPressed: () => _openLink(CalendarSource.baseUri.toString()),
-            icon: const Icon(Icons.open_in_new),
-            label: Text(
-              thai ? 'ดูปฏิทินบนเว็บไซต์ DSD' : 'Open DSD website calendar',
+          const Divider(height: 32),
+          if (event.hours.isNotEmpty) Text('${event.hours} ${language.hours}'),
+          if (event.format.isNotEmpty)
+            Text(thai ? 'รูปแบบ ${event.format}' : 'Format ${event.format}'),
+          if (event.round.isNotEmpty)
+            Text(thai ? 'รุ่นที่ ${event.round}' : 'Session ${event.round}'),
+          if (registration == null && event.status.isNotEmpty)
+            Text(event.status),
+          if (registration != null)
+            FilledButton.icon(
+              onPressed: () => _openLink(context, registration, thai),
+              icon: const Icon(Icons.open_in_new),
+              label: Text(
+                thai ? 'สมัครบนเว็บไซต์กรมฯ' : 'Apply on the DSD website',
+              ),
+            ),
+          TextButton(
+            onPressed: () => _openLink(context, event.category.sourceUri, thai),
+            child: Text(
+              thai
+                  ? 'ดูกำหนดการบนเว็บไซต์กรมฯ'
+                  : 'View schedule on the DSD website',
             ),
           ),
         ],

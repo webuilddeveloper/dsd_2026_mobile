@@ -1,106 +1,154 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:dsd/calendar/calendar_source.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-String fixture(String name) =>
-    File('test/fixtures/calendar/$name').readAsStringSync();
+String table(int columns, String rows, {String? next}) => '''
+<table class="table table-secondary fixed">
+  <thead><tr>${List.filled(columns, '<th></th>').join()}</tr></thead>
+  <tbody>$rows</tbody>
+</table>
+<ul class="pagination"><li ${next == null ? 'class="disabled"' : ''}>
+  <a href="${next ?? 'javascript:;'}" aria-label="Next">Next</a>
+</li></ul>
+''';
+
+String row(List<String> cells) =>
+    '<tr>${cells.map((cell) => '<td>$cell</td>').join()}</tr>';
+
+http.Response htmlResponse(String html) =>
+    http.Response.bytes(utf8.encode(html), 200);
 
 void main() {
-  test(
-    'reads all three website categories, keeps ids, dates and Thai text',
-    () async {
-      final paths = <String>[];
-      final source = CalendarSource(
-        client: MockClient((request) async {
-          paths.add(request.url.path);
-          return http.Response.bytes(
-            utf8.encode(fixture('${request.url.path.split('/').last}.html')),
-            200,
-          );
-        }),
-      );
-      addTearDown(source.close);
-      final events = await source.readEvents();
-      expect(paths.toSet(), {
-        '/DSD/Calendar/calendar_2',
-        '/DSD/Calendar/calendar_3',
-        '/DSD/Calendar/calendar_4',
-      });
-      expect(events.length, 6);
-      expect(events.map((e) => e.category).toSet(), {2, 3, 4});
-      final event = events.firstWhere((e) => e.id == '13241');
-      expect(
-        event.title,
-        'การประยุกต์เทคโนโลยีปัญญาประดิษฐ์สำหรับงานโลจิสติกส์',
-      );
-      expect(event.start, DateTime(2026, 7, 27));
-    },
-  );
-
-  test(
-    'decodes HTML entities and escaped quotes without executing scripts',
-    () {
-      final events = CalendarSource.parseEvents(r'''successCallback([
-      {id: '1', title: 'ทดสอบ &quot;AI&quot; \'hello\'', start: '2026-09-01',},
-    ])''', 2);
-      expect(events.single.title, 'ทดสอบ "AI" \'hello\'');
-    },
-  );
-
-  test(
-    'distinguishes empty calendar from changed markup or blocked responses',
-    () {
-      expect(CalendarSource.parseEvents('successCallback([])', 3), isEmpty);
-      expect(
-        () => CalendarSource.parseEvents('<html>Access denied</html>', 3),
-        throwsFormatException,
-      );
-      expect(
-        () => CalendarSource.parseEvents(
-          "successCallback([{id: '1', name: 'changed'}])",
-          3,
-        ),
-        throwsFormatException,
-      );
-    },
-  );
-
-  test('fails visibly if one category cannot be loaded', () async {
+  test('reads both schedules and follows pagination', () async {
+    final requests = <String>[];
     final source = CalendarSource(
       client: MockClient((request) async {
-        if (request.url.path.endsWith('_3')) {
-          return http.Response('unavailable', 503);
+        requests.add(
+          request.url.path +
+              (request.url.hasQuery ? '?${request.url.query}' : ''),
+        );
+        if (request.url.path.endsWith('/ListTesting')) {
+          return htmlResponse(
+            table(
+              6,
+              row([
+                '1',
+                'ช่างไฟฟ้า &amp; ระบบควบคุม',
+                '3',
+                '8 ธ.ค. 2569',
+                'ศูนย์ทดสอบ',
+                '<a href="/DSD/EserviceWebRegister/SkillCard?TESTING_ID=001">สมัคร</a>',
+              ]),
+            ),
+          );
         }
-        return http.Response('successCallback([])', 200);
+        if (request.url.queryParameters['page'] == '2') {
+          return htmlResponse(
+            table(
+              8,
+              row([
+                '25',
+                'ระบบอัตโนมัติ',
+                '30',
+                'ปกติ',
+                '4 มกราคม 2570',
+                '8 มกราคม 2570',
+                'ศูนย์ฝึก',
+                'เต็ม',
+              ]),
+            ),
+          );
+        }
+        return htmlResponse(
+          table(
+            8,
+            row([
+              '1',
+              ' การฝึก&nbsp;ช่าง ',
+              '18',
+              'ออนไลน์',
+              '7 ธันวาคม 2569',
+              '10 ธันวาคม 2569',
+              'ศูนย์ฝึก',
+              '<a href="/DSD/EserviceWebRegister/TrainSkillCard?PERIOD=18&amp;TRAINING_ID=001">สมัคร</a>',
+            ]),
+            next: '/DSD/Intro/ListTraining?page=2',
+          ),
+        );
       }),
     );
     addTearDown(source.close);
-    await expectLater(source.readEvents(), throwsStateError);
+
+    final events = await source.readEvents();
+    expect(requests.toSet(), {
+      '/DSD/Intro/ListTraining',
+      '/DSD/Intro/ListTraining?page=2',
+      '/DSD/Intro/ListTesting',
+    });
+    expect(events.map((event) => event.category.id), [2, 3, 2]);
+    final training = events.first;
+    expect(training.title, 'การฝึก ช่าง');
+    expect(training.start, DateTime(2026, 12, 7));
+    expect(training.end, DateTime(2026, 12, 10));
+    expect(training.department, 'ศูนย์ฝึก');
+    expect(training.hours, '18');
+    expect(training.format, 'ออนไลน์');
+    expect(training.registrationUri?.host, 'www.dsd.go.th');
+    expect(training.registrationUri?.queryParameters['TRAINING_ID'], '001');
+
+    final testing = events[1];
+    expect(testing.title, 'ช่างไฟฟ้า & ระบบควบคุม');
+    expect(testing.start, DateTime(2026, 12, 8));
+    expect(testing.end, isNull);
+    expect(testing.round, '3');
+    expect(testing.registrationUri?.queryParameters['TESTING_ID'], '001');
+    expect(events.last.start, DateTime(2027, 1, 4));
+    expect(events.last.registrationUri, isNull);
+    expect(events.last.status, 'เต็ม');
+    expect(calendarDate(events.last.start, true), '4 มกราคม 2570');
   });
 
-  test('reads the website double-encoded detail and full date range', () {
-    final event =
-        CalendarSource.parseEvents(fixture('calendar_2.html'), 2).first;
-    final detail = CalendarSource.parseDetail(fixture('detail.json'), event);
-    expect(detail.end, DateTime(2026, 7, 30));
-    expect(detail.department, 'สถาบันพัฒนาฝีมือแรงงาน 37 บุรีรัมย์');
-    expect(detail.description, contains('โลจิสติกส์'));
-    expect(detail.description, isNot(contains(r'\r\n')));
-    expect(calendarDate(detail.start, true), '27 กรกฎาคม 2569');
-    expect(calendarDate(detail.start, false), '27 July 2026');
-  });
-
-  test('rejects mismatched detail ids', () {
-    expect(
-      () => CalendarSource.parseDetail(
-        fixture('detail.json'),
-        CalendarEvent(id: '2', category: 2, title: '', start: DateTime(2026)),
+  test('accepts empty schedules', () async {
+    final source = CalendarSource(
+      client: MockClient(
+        (request) async => htmlResponse(
+          request.url.path.endsWith('/ListTesting')
+              ? table(6, '<tr><td colspan="6">ไม่พบข้อมูล</td></tr>')
+              : table(8, ''),
+        ),
       ),
-      throwsFormatException,
     );
+    addTearDown(source.close);
+    expect(await source.readEvents(), isEmpty);
+  });
+
+  test('reports unexpected markup', () async {
+    final source = CalendarSource(
+      client: MockClient(
+        (_) async => htmlResponse('<html>Access denied</html>'),
+      ),
+    );
+    addTearDown(source.close);
+    await expectLater(source.readEvents(), throwsFormatException);
+  });
+
+  test('reports an unavailable schedule page', () async {
+    final source = CalendarSource(
+      client: MockClient(
+        (request) async =>
+            request.url.hasQuery
+                ? http.Response('unavailable', 503)
+                : htmlResponse(
+                  request.url.path.endsWith('/ListTesting')
+                      ? table(6, '')
+                      : table(8, '', next: '?page=2'),
+                ),
+      ),
+    );
+    addTearDown(source.close);
+    await expectLater(source.readEvents(), throwsStateError);
   });
 }

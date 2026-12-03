@@ -12,6 +12,29 @@ import 'package:flutter/rendering.dart';
 
 enum ECardThemeStyle { royalPurple, obsidianCarbon, goldPrestige }
 
+int _countCertificatesByType(
+  List<Map<String, dynamic>> certificates,
+  String type,
+) =>
+    certificates
+        .where((item) => item['typeOfTrain']?.toString() == type)
+        .length;
+
+String _ecardStatus(
+  AppStrings language, {
+  required int trainingCount,
+  required int testingCount,
+  required int evalCount,
+}) {
+  if (evalCount > 0) return language.certified;
+  if (trainingCount > 0 && testingCount > 0) {
+    return language.ecardTrainingAndTestingStatus;
+  }
+  if (testingCount > 0) return language.ecardTestingStatus;
+  if (trainingCount > 0) return language.ecardTrainingStatus;
+  return language.general;
+}
+
 class TechnicianECardData {
   final String profileCode;
   final String prefixName;
@@ -21,8 +44,6 @@ class TechnicianECardData {
   final String idCard;
   final String phone;
   final String email;
-  final bool isCertified;
-  final String memberType;
 
   const TechnicianECardData({
     required this.profileCode,
@@ -33,16 +54,15 @@ class TechnicianECardData {
     this.idCard = '',
     this.phone = '',
     this.email = '',
-    this.isCertified = false,
-    this.memberType = '',
   });
 
   String get fullName {
     final parts =
-        [prefixName, firstName, lastName]
-            .map((part) => part.trim())
-            .where((part) => part.isNotEmpty)
-            .toList();
+        [
+          prefixName,
+          firstName,
+          lastName,
+        ].map((part) => part.trim()).where((part) => part.isNotEmpty).toList();
     if (parts.isEmpty) return 'สมาชิก DSD';
     return parts.join(' ');
   }
@@ -76,12 +96,17 @@ class TechnicianECardData {
     required bool showEmail,
     bool isThai = true,
   }) {
-    final trainingCount =
-        certificates.where((e) => e['typeOfTrain']?.toString() == '1').length;
-    final testingCount =
-        certificates.where((e) => e['typeOfTrain']?.toString() == '2').length;
-    final evalCount =
-        certificates.where((e) => e['typeOfTrain']?.toString() == '3').length;
+    final trainingCount = _countCertificatesByType(certificates, '1');
+    final testingCount = _countCertificatesByType(certificates, '2');
+    final evalCount = _countCertificatesByType(certificates, '3');
+    final isCertified = evalCount > 0;
+    final language = isThai ? AppStrings.th : AppStrings.en;
+    final status = _ecardStatus(
+      language,
+      trainingCount: trainingCount,
+      testingCount: testingCount,
+      evalCount: evalCount,
+    );
 
     final highlights =
         certificates
@@ -96,11 +121,12 @@ class TechnicianECardData {
         'กรมพัฒนาฝีมือแรงงาน (DSD E-Cer)',
         '━━━━━━━━━━━━━━━━',
         '👤 $fullName',
-        '${isCertified ? '✅' : '🛡️'} สถานะ: ${memberType.isNotEmpty ? memberType : (isCertified ? 'ช่างที่ได้รับการรับรอง' : 'สมาชิกยืนยันตัวตน')}',
+        '${isCertified ? '✅' : '🛡️'} สถานะ: $status',
         '🆔 รหัสสมาชิก: $memberCodeDisplay',
         if (certificates.isNotEmpty)
           '🎓 ฝึกอบรม $trainingCount | มาตรฐานฝีมือฯ $testingCount | รับรองความรู้ฯ $evalCount',
-        if (highlights.isNotEmpty) '🏅 ความเชี่ยวชาญ: ${highlights.join(' • ')}',
+        if (highlights.isNotEmpty)
+          '🏅 ความเชี่ยวชาญ: ${highlights.join(' • ')}',
         if (showPhone && phone.trim().isNotEmpty) '📞 โทร: ${phone.trim()}',
         if (showEmail && email.trim().isNotEmpty) '✉️ อีเมล: ${email.trim()}',
         '━━━━━━━━━━━━━━━━',
@@ -110,7 +136,7 @@ class TechnicianECardData {
         'Department of Skill Development (DSD E-Cer)',
         '━━━━━━━━━━━━━━━━',
         '👤 $fullName',
-        '${isCertified ? '✅' : '🛡️'} Status: ${memberType.isNotEmpty ? memberType : (isCertified ? 'Certified Technician' : 'Verified Member')}',
+        '${isCertified ? '✅' : '🛡️'} Status: $status',
         '🆔 Member ID: $memberCodeDisplay',
         if (certificates.isNotEmpty)
           '🎓 Training: $trainingCount | Skill Test: $testingCount | Certified: $evalCount',
@@ -231,19 +257,15 @@ class _TechnicianECardPageState extends State<TechnicianECardPage>
   Future<List<Map<String, dynamic>>> _defaultFetchCertificates(
     String idCard,
   ) async {
-    final data = await postDio(
-      getCert,
-      {'idcard': idCard},
-    ).timeout(const Duration(seconds: 15));
+    final data = await postDio(getCert, {
+      'idcard': idCard,
+    }).timeout(const Duration(seconds: 15));
     if (data is! List) return [];
     return data
         .whereType<Map>()
         .map((item) => Map<String, dynamic>.from(item))
         .toList();
   }
-
-  int _countByType(String type) =>
-      _certificates.where((item) => item['typeOfTrain']?.toString() == type).length;
 
   List<Map<String, dynamic>> get _highlightCertificates {
     final prioritized = List<Map<String, dynamic>>.from(_certificates)
@@ -330,7 +352,9 @@ class _TechnicianECardPageState extends State<TechnicianECardPage>
       final left =
           topLeft.dx.clamp(1.0, math.max(1.0, screenSize.width - 2)).toDouble();
       final top =
-          topLeft.dy.clamp(1.0, math.max(1.0, screenSize.height - 2)).toDouble();
+          topLeft.dy
+              .clamp(1.0, math.max(1.0, screenSize.height - 2))
+              .toDouble();
       final width =
           buttonBox.size.width
               .clamp(1.0, math.max(1.0, screenSize.width - left))
@@ -644,7 +668,16 @@ class _TechnicianECardPageState extends State<TechnicianECardPage>
     _ECardPalette palette,
     AppStrings language,
   ) {
-    final isCertified = widget.data.isCertified;
+    final trainingCount = _countCertificatesByType(_certificates, '1');
+    final testingCount = _countCertificatesByType(_certificates, '2');
+    final evalCount = _countCertificatesByType(_certificates, '3');
+    final isCertified = evalCount > 0;
+    final status = _ecardStatus(
+      language,
+      trainingCount: trainingCount,
+      testingCount: testingCount,
+      evalCount: evalCount,
+    );
     final highlights = _highlightCertificates;
     final showContactBar =
         (_showPhone && widget.data.phone.trim().isNotEmpty) ||
@@ -832,12 +865,8 @@ class _TechnicianECardPageState extends State<TechnicianECardPage>
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              widget.data.memberType.isNotEmpty
-                                  ? widget.data.memberType
-                                  : (isCertified
-                                      ? language.certified
-                                      : language.general),
-                              maxLines: 1,
+                              status,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: palette.accentColor,
@@ -879,7 +908,7 @@ class _TechnicianECardPageState extends State<TechnicianECardPage>
                       Expanded(
                         child: _buildStatTile(
                           label: language.ecardTrainingStat,
-                          value: _countByType('1'),
+                          value: trainingCount,
                           palette: palette,
                         ),
                       ),
@@ -887,7 +916,7 @@ class _TechnicianECardPageState extends State<TechnicianECardPage>
                       Expanded(
                         child: _buildStatTile(
                           label: language.ecardSkillStat,
-                          value: _countByType('2'),
+                          value: testingCount,
                           palette: palette,
                         ),
                       ),
@@ -895,7 +924,7 @@ class _TechnicianECardPageState extends State<TechnicianECardPage>
                       Expanded(
                         child: _buildStatTile(
                           label: language.ecardCertStat,
-                          value: _countByType('3'),
+                          value: evalCount,
                           palette: palette,
                         ),
                       ),
@@ -1439,9 +1468,7 @@ class _TechnicianECardPageState extends State<TechnicianECardPage>
             checkmarkColor: const Color(0xFF4F1964),
             side: BorderSide(
               color:
-                  _showPhone
-                      ? const Color(0xFF6C4099)
-                      : AppColors.borderColor,
+                  _showPhone ? const Color(0xFF6C4099) : AppColors.borderColor,
             ),
           ),
         if (widget.data.email.trim().isNotEmpty)
@@ -1462,9 +1489,7 @@ class _TechnicianECardPageState extends State<TechnicianECardPage>
             checkmarkColor: const Color(0xFF4F1964),
             side: BorderSide(
               color:
-                  _showEmail
-                      ? const Color(0xFF6C4099)
-                      : AppColors.borderColor,
+                  _showEmail ? const Color(0xFF6C4099) : AppColors.borderColor,
             ),
           ),
       ],

@@ -164,6 +164,8 @@ class _EditUserInformationPageState extends State<EditUserInformationPage> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     setState(() => _isLoading = true);
+    print('✅ submit update user information');
+    print('category: $category');
 
     final code = await storage.read(key: 'profileCode');
     await storage.write(key: 'idcard', value: txtIdcard.text);
@@ -190,6 +192,7 @@ class _EditUserInformationPageState extends State<EditUserInformationPage> {
         'countUnit': '[]',
       });
 
+      print('✅ update user information response: $result');
       if (!mounted) return;
 
       final isSuccess = result['status'] == 'S';
